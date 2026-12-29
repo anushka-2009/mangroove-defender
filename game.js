@@ -431,11 +431,13 @@
     bestScores: [0, 0, 0, 0, 0],
     stars: [0, 0, 0, 0, 0],
     totalPlanted: 0,
+    totalWaves: 0,
     achievements: {}
   };
   if (!levelProgress.completed) levelProgress.completed = [false, false, false, false, false];
   if (!levelProgress.achievements) levelProgress.achievements = {};
   if (typeof levelProgress.totalPlanted !== 'number') levelProgress.totalPlanted = 0;
+  if (typeof levelProgress.totalWaves !== 'number') levelProgress.totalWaves = 0;
 
   function unlockAchievement(id, title) {
     if (!levelProgress.achievements[id]) {
@@ -604,6 +606,7 @@
       levelProgress.totalPlanted += 1;
       if (levelProgress.totalPlanted >= 10) unlockAchievement('master_planter', 'Master Planter');
       if (selectedVariety === 'golden') unlockAchievement('golden_touch', 'Golden Touch');
+      if (getCoastlineProtectionPct() >= 75) unlockAchievement('iron_coast', 'Iron Coastline');
       saveProgress();
       forestHealth = Math.min(maxForestHealth, forestHealth + 5);
       updateHUD();
@@ -1162,6 +1165,8 @@
       addFloatingText(W / 2, H / 2, 'WARNING: MEGA-DREDGER APPROACHING!', '#ff5c6c', 2.0);
     } else if (enemies.length === 0) {
       // Wave cleared
+      levelProgress.totalWaves += 1;
+      if (levelProgress.totalWaves >= 10) unlockAchievement('wave_survivor', 'Wave Survivor');
       if (currentWave < lvl.waves) {
         const waveBonus = 50 * currentWave;
         score += waveBonus;
@@ -1186,8 +1191,8 @@
           levelProgress.unlocked[currentLevelIdx + 1] = true;
         }
         if (currentLevelIdx === 0) unlockAchievement('first_win', 'Coastal Guardian');
-        if (currentLevelIdx === 3) unlockAchievement('storm_survivor', 'Storm Survivor');
-        if (currentLevelIdx === 4) unlockAchievement('apex_hero', 'Apex Hero');
+        if (forestHealth >= 90) unlockAchievement('untouched', 'Untouched Forest');
+        if (levelProgress.completed.every(Boolean)) unlockAchievement('apex_hero', 'Apex Hero');
         saveProgress();
 
         if (currentLevelIdx < LEVELS.length - 1) {
