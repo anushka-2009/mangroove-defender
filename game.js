@@ -579,6 +579,10 @@
         maxHp: spec.hp,
         protection: spec.protection,
         scale: spec.scale,
+        growProgress: 0.05,
+        hitFlash: 0,
+        destroying: false,
+        fade: 1,
         swayOffset: Math.random() * Math.PI * 2
       });
       const plantBonus = Math.round(spec.cost * 0.4);
@@ -1248,13 +1252,15 @@
           const radius = 90 + spec.protection * 110;
           if (Math.abs(m.y - impactY) <= radius) {
             m.hp -= Math.round(w.damage * 0.6);
-            if (m.hp <= 0) {
+            m.hitFlash = 0.25;
+            if (m.hp <= 0 && !m.destroying) {
+              m.destroying = true;
+              m.fade = 1;
               addParticles(m.x, m.y, '#289662', 16);
               addParticles(m.x, m.y, '#5c4033', 8);
               addFloatingText(m.x, m.y - 24, 'Tree Destroyed!', '#ff5c6c', 0.95);
               playSound('damage');
               if (selectedMangrove === m) selectedMangrove = null;
-              mangroves.splice(mIdx, 1);
             }
           }
         }
@@ -1269,6 +1275,19 @@
           endGame(false);
           return;
         }
+      }
+    }
+
+    // Update Mangrove Animations (growing, hit flash, destroying)
+    for (let i = mangroves.length - 1; i >= 0; i--) {
+      const m = mangroves[i];
+      if (m.growProgress !== undefined && m.growProgress < 1) {
+        m.growProgress = Math.min(1, m.growProgress + dt * 1.4);
+      }
+      if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
+      if (m.destroying) {
+        m.fade -= dt * 2.5;
+        if (m.fade <= 0) mangroves.splice(i, 1);
       }
     }
 
@@ -1445,10 +1464,15 @@
     // Mangrove trees
     for (const m of mangroves) {
       const spec = MANGROVE_VARIETIES[m.variety || 'medium'];
-      const sway = Math.sin(time * 1.6 + m.swayOffset) * 3;
+      const grow = m.growProgress !== undefined ? m.growProgress : 1;
+      const sway = Math.sin(time * 1.8 + m.swayOffset) * 3.5 + (m.hitFlash > 0 ? Math.sin(time * 45) * 4 : 0);
+      const leafSway = Math.cos(time * 2.6 + m.swayOffset) * 2.5;
+
       ctx.save();
+      ctx.globalAlpha = m.destroying ? Math.max(0, m.fade) : 1;
       ctx.translate(m.x, m.y);
-      ctx.scale(m.scale, m.scale);
+      const animScale = m.scale * (0.2 + 0.8 * grow) * (m.destroying ? Math.max(0.2, m.fade) : 1);
+      ctx.scale(animScale, animScale);
 
       if (spec.aura) {
         ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
@@ -1465,24 +1489,24 @@
         ctx.stroke();
       }
 
-      // Prop roots
-      ctx.strokeStyle = '#5c4033';
+      // Expanding Prop Roots
+      ctx.strokeStyle = m.hitFlash > 0 ? '#ff8fa3' : '#5c4033';
       ctx.lineWidth = 4;
       for (let r = -spec.roots; r <= spec.roots; r++) {
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(r * 9, 18, r * 14, 32);
+        ctx.quadraticCurveTo(r * 9 * grow, 18 * grow, r * 14 * grow, 32 * grow);
         ctx.stroke();
       }
 
-      // Canopy
-      ctx.fillStyle = spec.canopy;
+      // Swaying Canopy & Moving Leaves
+      ctx.fillStyle = m.hitFlash > 0 ? '#ff5c6c' : spec.canopy;
       ctx.beginPath();
       ctx.arc(sway, -10, 28, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = spec.highlight;
+      ctx.fillStyle = m.hitFlash > 0 ? '#ffb3c1' : spec.highlight;
       ctx.beginPath();
-      ctx.arc(sway - 8, -16, 20, 0, Math.PI * 2);
+      ctx.arc(sway - 8 + leafSway, -16, 20, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -1675,13 +1699,15 @@
           const radius = 90 + spec.protection * 110;
           if (Math.abs(m.y - impactY) <= radius) {
             m.hp -= Math.round(w.damage * 0.6);
-            if (m.hp <= 0) {
+            m.hitFlash = 0.25;
+            if (m.hp <= 0 && !m.destroying) {
+              m.destroying = true;
+              m.fade = 1;
               addParticles(m.x, m.y, '#289662', 16);
               addParticles(m.x, m.y, '#5c4033', 8);
               addFloatingText(m.x, m.y - 24, 'Tree Destroyed!', '#ff5c6c', 0.95);
               playSound('damage');
               if (selectedMangrove === m) selectedMangrove = null;
-              mangroves.splice(mIdx, 1);
             }
           }
         }
@@ -1696,6 +1722,19 @@
           endGame(false);
           return;
         }
+      }
+    }
+
+    // Update Mangrove Animations (growing, hit flash, destroying)
+    for (let i = mangroves.length - 1; i >= 0; i--) {
+      const m = mangroves[i];
+      if (m.growProgress !== undefined && m.growProgress < 1) {
+        m.growProgress = Math.min(1, m.growProgress + dt * 1.4);
+      }
+      if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt);
+      if (m.destroying) {
+        m.fade -= dt * 2.5;
+        if (m.fade <= 0) mangroves.splice(i, 1);
       }
     }
 
