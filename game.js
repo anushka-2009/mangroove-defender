@@ -354,6 +354,7 @@
   let lightningTimer = 3.5;
   let clouds = [];
   let birds = [];
+  let floatingLeaves = [];
 
   function initScenery() {
     clouds = [];
@@ -373,6 +374,18 @@
         speed: 38 + Math.random() * 25,
         flapOffset: Math.random() * Math.PI * 2,
         size: 6 + Math.random() * 4
+      });
+    }
+    floatingLeaves = [];
+    for (let i = 0; i < 14; i++) {
+      floatingLeaves.push({
+        x: Math.random() * W,
+        y: 140 + Math.random() * (H - 160),
+        vx: 18 + Math.random() * 24,
+        vy: -6 + Math.random() * 12,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 2,
+        color: i % 5 === 0 ? '#ffd166' : '#45d98e'
       });
     }
   }
@@ -1300,6 +1313,19 @@
       if (pt.life <= 0) particles.splice(i, 1);
     }
 
+    // Floating Leaves
+    for (const lf of floatingLeaves) {
+      ctx.save();
+      ctx.translate(lf.x, lf.y);
+      ctx.rotate(lf.rot);
+      ctx.fillStyle = lf.color;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Floating texts
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
@@ -1318,6 +1344,15 @@
       if (b.x > W + 40) {
         b.x = -40;
         b.y = 30 + Math.random() * 80;
+      }
+    }
+    for (const lf of floatingLeaves) {
+      lf.x += lf.vx * dt;
+      lf.y += (lf.vy + Math.sin(time * 2 + lf.rot) * 8) * dt;
+      lf.rot += lf.rotSpeed * dt;
+      if (lf.x > W + 20) {
+        lf.x = -20;
+        lf.y = 140 + Math.random() * (H - 160);
       }
     }
 
@@ -1748,6 +1783,19 @@
     }
     ctx.globalAlpha = 1;
 
+    // Floating Leaves
+    for (const lf of floatingLeaves) {
+      ctx.save();
+      ctx.translate(lf.x, lf.y);
+      ctx.rotate(lf.rot);
+      ctx.fillStyle = lf.color;
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Floating texts
     ctx.font = 'bold 16px Segoe UI, sans-serif';
     ctx.textAlign = 'center';
@@ -1768,6 +1816,15 @@
       if (b.x > W + 40) {
         b.x = -40;
         b.y = 30 + Math.random() * 80;
+      }
+    }
+    for (const lf of floatingLeaves) {
+      lf.x += lf.vx * dt;
+      lf.y += (lf.vy + Math.sin(time * 2 + lf.rot) * 8) * dt;
+      lf.rot += lf.rotSpeed * dt;
+      if (lf.x > W + 20) {
+        lf.x = -20;
+        lf.y = 140 + Math.random() * (H - 160);
       }
     }
 
