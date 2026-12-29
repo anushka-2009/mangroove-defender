@@ -231,6 +231,8 @@
 
   let projectiles = [];
   let enemies = [];
+  let oceanWaves = [];
+  let waveHazardTimer = 3.5;
   let particles = [];
   let floatingTexts = [];
   let mangroves = [];
@@ -267,7 +269,7 @@
     const count = 8;
     const spacing = (H - 170) / (count - 1);
     const v = MANGROVE_VARIETIES.medium;
-    for (let i = 0; i < count; i++) {
+  function addParticles(x, y, color, count = 10) {
       mangroves.push({
         variety: 'medium',
         x: 75 + (i % 2) * 35,
@@ -592,6 +594,8 @@
     forestHealth = maxForestHealth;
     projectiles = [];
     enemies = [];
+    oceanWaves = [];
+    waveHazardTimer = Math.max(2.2, 4.5 - idx * 0.5);
     particles = [];
     floatingTexts = [];
     bossSpawned = false;
@@ -712,8 +716,38 @@
     }
   }
 
+  function spawnOceanWave() {
+    const lvlNum = currentLevelIdx + 1;
+    const strength = 1 + Math.floor(Math.random() * Math.min(3, lvlNum)) + (lvlNum >= 4 ? 1 : 0);
+    const height = 70 + strength * 26;
+    oceanWaves.push({
+      x: W + 30,
+      y: 145 + Math.random() * (H - 145 - height),
+      width: 22 + strength * 6,
+      height,
+      speed: 135 + lvlNum * 28 + strength * 18,
+      strength,
+      damage: 4 + strength * 4,
+      hitPlayer: false
+    });
+  }
+
+  function addWaterSplash(x, y, count = 14) {
   function addParticles(x, y, color, count = 10) {
-    for (let i = 0; i < count; i++) {
+      const a = Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI;
+      const sp = 60 + Math.random() * 150;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 40,
+        life: 0.45 + Math.random() * 0.3,
+        maxLife: 0.75,
+        color: i % 2 === 0 ? '#ffffff' : '#72efdd',
+        size: 3 + Math.random() * 3.5
+      });
+    }
+  }
+  function addParticles(x, y, color, count = 10) {
       const a = Math.random() * Math.PI * 2;
       const sp = 40 + Math.random() * 140;
       particles.push({
@@ -829,6 +863,23 @@
       }
     }
 
+    // Animated Ocean Wave Hazards
+    for (const w of oceanWaves) {
+      ctx.save();
+      ctx.fillStyle = `rgba(114, 239, 221, ${0.22 + w.strength * 0.08})`;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 3 + w.strength * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(w.x, w.y);
+      ctx.quadraticCurveTo(w.x - w.width, w.y + w.height * 0.5, w.x, w.y + w.height);
+      ctx.lineTo(w.x + w.width * 0.6, w.y + w.height);
+      ctx.quadraticCurveTo(w.x - w.width * 0.3, w.y + w.height * 0.5, w.x + w.width * 0.6, w.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Projectiles
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
@@ -881,6 +932,52 @@
         enemies.splice(i, 1);
         updateHUD();
 
+        if (forestHealth <= 0) {
+          forestHealth = 0;
+          updateHUD();
+          endGame(false);
+          return;
+        }
+      }
+    }
+
+    // Ocean Wave Hazards (increasing difficulty across 5 levels)
+    waveHazardTimer -= dt;
+    if (waveHazardTimer <= 0) {
+      spawnOceanWave();
+      waveHazardTimer = Math.max(1.8, 4.4 - currentLevelIdx * 0.55) + Math.random() * 1.2;
+    }
+
+    for (let i = oceanWaves.length - 1; i >= 0; i--) {
+      const w = oceanWaves[i];
+      w.x -= w.speed * dt;
+
+      // Collision with Player Boat
+      if (!w.hitPlayer &&
+          player.x + player.radius > w.x - w.width / 2 &&
+          player.x - player.radius < w.x + w.width / 2 &&
+          player.y + player.radius > w.y &&
+          player.y - player.radius < w.y + w.height) {
+        w.hitPlayer = true;
+        player.x = Math.max(SHORE_X + 20, player.x - 18 * w.strength);
+        addWaterSplash(player.x, player.y, 12);
+        playSound('hit');
+      }
+
+      // Collision with Shoreline / Mangroves
+      if (w.x - w.width / 2 <= SHORE_X) {
+        let prot = 0;
+        for (const m of mangroves) {
+          if (m.y >= w.y - 40 && m.y <= w.y + w.height + 40) {
+            prot = Math.max(prot, m.protection || 0.25);
+          }
+        }
+        const finalDmg = Math.max(1, Math.round(w.damage * (1 - prot)));
+        forestHealth -= finalDmg;
+        addWaterSplash(SHORE_X + 6, w.y + w.height / 2, 18);
+        addFloatingText(SHORE_X + 28, w.y + w.height / 2, `Wave -${finalDmg}%`, '#72efdd', 0.9);
+        oceanWaves.splice(i, 1);
+        updateHUD();
         if (forestHealth <= 0) {
           forestHealth = 0;
           updateHUD();
@@ -1157,6 +1254,23 @@
       ctx.restore();
     }
 
+    // Animated Ocean Wave Hazards
+    for (const w of oceanWaves) {
+      ctx.save();
+      ctx.fillStyle = `rgba(114, 239, 221, ${0.22 + w.strength * 0.08})`;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.lineWidth = 3 + w.strength * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(w.x, w.y);
+      ctx.quadraticCurveTo(w.x - w.width, w.y + w.height * 0.5, w.x, w.y + w.height);
+      ctx.lineTo(w.x + w.width * 0.6, w.y + w.height);
+      ctx.quadraticCurveTo(w.x - w.width * 0.3, w.y + w.height * 0.5, w.x + w.width * 0.6, w.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Projectiles
     for (const p of projectiles) {
       ctx.fillStyle = p.color;
@@ -1190,6 +1304,52 @@
         ctx.fillRect(-bw / 2, -e.radius - 12, bw * (e.hp / e.maxHp), 6);
       }
       ctx.restore();
+    }
+
+    // Ocean Wave Hazards (increasing difficulty across 5 levels)
+    waveHazardTimer -= dt;
+    if (waveHazardTimer <= 0) {
+      spawnOceanWave();
+      waveHazardTimer = Math.max(1.8, 4.4 - currentLevelIdx * 0.55) + Math.random() * 1.2;
+    }
+
+    for (let i = oceanWaves.length - 1; i >= 0; i--) {
+      const w = oceanWaves[i];
+      w.x -= w.speed * dt;
+
+      // Collision with Player Boat
+      if (!w.hitPlayer &&
+          player.x + player.radius > w.x - w.width / 2 &&
+          player.x - player.radius < w.x + w.width / 2 &&
+          player.y + player.radius > w.y &&
+          player.y - player.radius < w.y + w.height) {
+        w.hitPlayer = true;
+        player.x = Math.max(SHORE_X + 20, player.x - 18 * w.strength);
+        addWaterSplash(player.x, player.y, 12);
+        playSound('hit');
+      }
+
+      // Collision with Shoreline / Mangroves
+      if (w.x - w.width / 2 <= SHORE_X) {
+        let prot = 0;
+        for (const m of mangroves) {
+          if (m.y >= w.y - 40 && m.y <= w.y + w.height + 40) {
+            prot = Math.max(prot, m.protection || 0.25);
+          }
+        }
+        const finalDmg = Math.max(1, Math.round(w.damage * (1 - prot)));
+        forestHealth -= finalDmg;
+        addWaterSplash(SHORE_X + 6, w.y + w.height / 2, 18);
+        addFloatingText(SHORE_X + 28, w.y + w.height / 2, `Wave -${finalDmg}%`, '#72efdd', 0.9);
+        oceanWaves.splice(i, 1);
+        updateHUD();
+        if (forestHealth <= 0) {
+          forestHealth = 0;
+          updateHUD();
+          endGame(false);
+          return;
+        }
+      }
     }
 
     // Particles
