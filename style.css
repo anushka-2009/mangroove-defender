@@ -529,3 +529,50 @@ kbd {
   font-size: 0.92rem;
   font-weight: 600;
 }
+
+/* Mangrove Variety Selector */
+.variety-bar {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  display: flex;
+  gap: 8px;
+  z-index: 12;
+}
+
+.variety-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: var(--bg-panel);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-glass);
+  color: var(--text-main);
+  padding: 7px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.variety-btn .v-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.variety-btn .v-cost {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.variety-btn.active {
+  border-color: var(--accent);
+  background: rgba(46, 230, 166, 0.22);
+  box-shadow: 0 0 12px rgba(46, 230, 166, 0.3);
+}
+
+.variety-btn.golden.active {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.22);
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
+}

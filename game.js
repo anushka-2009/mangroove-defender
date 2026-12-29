@@ -26,6 +26,17 @@
 
   const levelCardsContainer = document.getElementById('level-cards');
   const abilityBtns = document.querySelectorAll('.ability-btn');
+  const varietyBar = document.getElementById('variety-bar');
+  const varietyBtns = document.querySelectorAll('.variety-btn');
+
+  // Four Mangrove Varieties
+  const MANGROVE_VARIETIES = {
+    small: { name: 'Small', cost: 25, hp: 50, protection: 0.2, scale: 0.72, canopy: '#2bb673', highlight: '#45d98e', roots: 2 },
+    medium: { name: 'Medium', cost: 50, hp: 100, protection: 0.35, scale: 0.95, canopy: '#1b6b46', highlight: '#289662', roots: 3 },
+    large: { name: 'Large', cost: 85, hp: 180, protection: 0.55, scale: 1.22, canopy: '#135236', highlight: '#1f7a50', roots: 4 },
+    golden: { name: 'Golden', cost: 150, hp: 300, protection: 0.75, scale: 1.15, canopy: '#e6a817', highlight: '#ffd166', roots: 4, aura: true }
+  };
+  let selectedVariety = 'small';
 
   // Level definitions (5 playable levels)
   const LEVELS = [
@@ -252,12 +263,17 @@
   function initMangroves() {
     mangroves = [];
     const count = 8;
-    const spacing = (H - 100) / (count - 1);
+    const spacing = (H - 170) / (count - 1);
+    const v = MANGROVE_VARIETIES.medium;
     for (let i = 0; i < count; i++) {
       mangroves.push({
+        variety: 'medium',
         x: 75 + (i % 2) * 35,
-        y: 55 + i * spacing,
-        scale: 0.85 + Math.random() * 0.3,
+        y: 150 + i * spacing,
+        hp: v.hp,
+        maxHp: v.hp,
+        protection: v.protection,
+        scale: v.scale,
         swayOffset: Math.random() * Math.PI * 2
       });
     }
@@ -387,18 +403,28 @@
     }
 
     selectedMangrove = null;
+    const spec = MANGROVE_VARIETIES[selectedVariety];
+    if (score < spec.cost) {
+      addFloatingText(x, y - 16, `Need ${spec.cost} pts!`, '#ff5c6c', 0.9);
+      return;
+    }
     if (isValidPlantPos(x, y)) {
+      score -= spec.cost;
       mangroves.push({
+        variety: selectedVariety,
         x,
         y,
-        scale: 0.9 + Math.random() * 0.25,
+        hp: spec.hp,
+        maxHp: spec.hp,
+        protection: spec.protection,
+        scale: spec.scale,
         swayOffset: Math.random() * Math.PI * 2
       });
       forestHealth = Math.min(maxForestHealth, forestHealth + 5);
       updateHUD();
       playSound('heal');
-      addParticles(x, y, '#2ee6a6', 12);
-      addFloatingText(x, y - 24, '+5% Planted!', '#2ee6a6', 0.9);
+      addParticles(x, y, spec.highlight, 14);
+      addFloatingText(x, y - 24, `${spec.name} Planted (-${spec.cost})`, spec.highlight, 1.0);
     } else {
       addFloatingText(x, y - 16, 'Invalid spot', '#ff5c6c', 0.7);
     }
@@ -411,10 +437,20 @@
   function selectTool(idx) {
     selectedTool = idx;
     abilityBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    if (state === 'playing') {
+      varietyBar.classList.toggle('hidden', idx !== 2);
+    }
   }
 
   abilityBtns.forEach((btn, idx) => {
     btn.addEventListener('click', () => selectTool(idx));
+  });
+
+  varietyBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedVariety = btn.dataset.variety;
+      varietyBtns.forEach(b => b.classList.toggle('active', b === btn));
+    });
   });
 
   function syncAudioUI() {
@@ -549,6 +585,7 @@
   function startLevel(idx) {
     currentLevelIdx = idx;
     currentWave = 1;
+    if (idx === 0 && score < 100) score = 100;
     forestHealth = maxForestHealth;
     projectiles = [];
     enemies = [];
@@ -1010,10 +1047,18 @@
 
     // Mangrove trees
     for (const m of mangroves) {
+      const spec = MANGROVE_VARIETIES[m.variety || 'medium'];
       const sway = Math.sin(time * 1.6 + m.swayOffset) * 3;
       ctx.save();
       ctx.translate(m.x, m.y);
       ctx.scale(m.scale, m.scale);
+
+      if (spec.aura) {
+        ctx.fillStyle = 'rgba(255, 209, 102, 0.22)';
+        ctx.beginPath();
+        ctx.arc(0, -8, 36 + Math.sin(time * 4) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       if (selectedMangrove === m) {
         ctx.strokeStyle = '#ffd166';
@@ -1026,19 +1071,19 @@
       // Prop roots
       ctx.strokeStyle = '#5c4033';
       ctx.lineWidth = 4;
-      for (let r = -2; r <= 2; r++) {
+      for (let r = -spec.roots; r <= spec.roots; r++) {
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.quadraticCurveTo(r * 12, 18, r * 18, 32);
+        ctx.quadraticCurveTo(r * 9, 18, r * 14, 32);
         ctx.stroke();
       }
 
       // Canopy
-      ctx.fillStyle = '#1b6b46';
+      ctx.fillStyle = spec.canopy;
       ctx.beginPath();
       ctx.arc(sway, -10, 28, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#289662';
+      ctx.fillStyle = spec.highlight;
       ctx.beginPath();
       ctx.arc(sway - 8, -16, 20, 0, Math.PI * 2);
       ctx.fill();
