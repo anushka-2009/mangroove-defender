@@ -532,7 +532,17 @@ kbd {
   color: var(--accent);
 }
 
-.stars-display {
+.lc-stars {
+  font-size: 2.1rem;
+  color: #ffd166;
+  letter-spacing: 6px;
+  margin-bottom: 10px;
+  text-shadow: 0 0 18px rgba(255, 209, 102, 0.5);
+}
+
+.congrats-card {
+  animation: menuFloatIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
   color: #ffd166;
   letter-spacing: 1px;
 }

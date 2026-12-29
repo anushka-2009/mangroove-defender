@@ -1135,9 +1135,24 @@
 
         if (currentLevelIdx < LEVELS.length - 1) {
           state = 'levelComplete';
+          playSound('victory');
+          const confettiColors = ['#2ee6a6', '#ffd166', '#5ef2ff', '#ff5c6c', '#ffffff'];
+          for (let c = 0; c < 65; c++) {
+            particles.push({
+              x: Math.random() * W,
+              y: -10 - Math.random() * 80,
+              vx: (Math.random() - 0.5) * 180,
+              vy: 90 + Math.random() * 180,
+              life: 2.5,
+              maxLife: 2.5,
+              color: confettiColors[c % confettiColors.length],
+              size: 4 + Math.random() * 4
+            });
+          }
           document.getElementById('level-complete-title').textContent = `Level ${lvl.num} Complete!`;
+          document.getElementById('lc-stars').textContent = '★'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
           document.getElementById('level-complete-desc').textContent =
-            `${lvl.name} secured! Bonuses: +${levelBonus} Level, +${healthBonus} Health, +${coinBonus} Coins.`;
+            `${lvl.name} secured! Rewards: +${levelBonus} Level, +${healthBonus} Health, +${coinBonus} Coins.`;
           document.getElementById('lc-score').textContent = score;
           document.getElementById('lc-health').textContent = `${Math.round(forestHealth)}%`;
           screenLevelComplete.classList.remove('hidden');
