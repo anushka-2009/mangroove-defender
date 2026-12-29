@@ -12,6 +12,7 @@
   const hudLevel = document.getElementById('hud-level');
   const hudWave = document.getElementById('hud-wave');
   const hudScore = document.getElementById('hud-score');
+  const hudCoins = document.getElementById('hud-coins');
   const hudHealthBar = document.getElementById('hud-health-bar');
   const hudHealthText = document.getElementById('hud-health-text');
 
@@ -207,6 +208,7 @@
   let currentLevelIdx = 0;
   let currentWave = 1;
   let score = 0;
+  let coins = 120;
   let forestHealth = 100;
   let maxForestHealth = 100;
   let selectedTool = 0; // 0: Hydro-Pulse, 1: Bio-Net, 2: Seed-Pod Heal
@@ -404,12 +406,13 @@
 
     selectedMangrove = null;
     const spec = MANGROVE_VARIETIES[selectedVariety];
-    if (score < spec.cost) {
-      addFloatingText(x, y - 16, `Need ${spec.cost} pts!`, '#ff5c6c', 0.9);
+    if (coins < spec.cost) {
+      addFloatingText(x, y - 16, `Insufficient Coins! Need ${spec.cost}`, '#ff5c6c', 1.0);
+      playSound('damage');
       return;
     }
     if (isValidPlantPos(x, y)) {
-      score -= spec.cost;
+      coins -= spec.cost;
       mangroves.push({
         variety: selectedVariety,
         x,
@@ -424,9 +427,9 @@
       updateHUD();
       playSound('heal');
       addParticles(x, y, spec.highlight, 14);
-      addFloatingText(x, y - 24, `${spec.name} Planted (-${spec.cost})`, spec.highlight, 1.0);
+      addFloatingText(x, y - 24, `${spec.name} Planted (-${spec.cost}c)`, spec.highlight, 1.0);
     } else {
-      addFloatingText(x, y - 16, 'Invalid spot', '#ff5c6c', 0.7);
+      addFloatingText(x, y - 16, 'Invalid Planting Zone!', '#ff5c6c', 0.8);
     }
   }
 
@@ -585,7 +588,7 @@
   function startLevel(idx) {
     currentLevelIdx = idx;
     currentWave = 1;
-    if (idx === 0 && score < 100) score = 100;
+    if (idx === 0) coins = 120;
     forestHealth = maxForestHealth;
     projectiles = [];
     enemies = [];
@@ -623,6 +626,7 @@
     hudLevel.textContent = `${lvl.num} / ${LEVELS.length}`;
     hudWave.textContent = `${currentWave} / ${lvl.waves}`;
     hudScore.textContent = score;
+    hudCoins.textContent = coins;
     const pct = Math.max(0, Math.round((forestHealth / maxForestHealth) * 100));
     hudHealthBar.style.width = `${pct}%`;
     hudHealthBar.style.background =
@@ -856,8 +860,10 @@
 
           if (e.hp <= 0) {
             score += e.score;
+            const coinGain = Math.max(8, Math.round(e.score * 0.6));
+            coins += coinGain;
             addParticles(e.x, e.y, e.color, 14);
-            addFloatingText(e.x, e.y - 10, `+${e.score}`, '#ffd166', 0.8);
+            addFloatingText(e.x, e.y - 10, `+${e.score} | +${coinGain}c`, '#ffd166', 0.85);
             enemies.splice(i, 1);
             updateHUD();
             break;
@@ -1090,21 +1096,40 @@
       ctx.restore();
     }
 
-    // Mangrove Planting Preview (Tool 3)
+    // Planting Zone Highlight (Tool 3)
+    if (state === 'playing' && selectedTool === 2) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(46, 230, 166, 0.10)';
+      ctx.strokeStyle = 'rgba(46, 230, 166, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.fillRect(30, 145, SHORE_X - 42, H - 180);
+      ctx.strokeRect(30, 145, SHORE_X - 42, H - 180);
+      ctx.restore();
+    }
+
+    // Mangrove Planting Preview & Protection Radius (Tool 3)
     if (state === 'playing' && selectedTool === 2 && !findMangroveAt(mouse.x, mouse.y)) {
-      const valid = isValidPlantPos(mouse.x, mouse.y);
+      const spec = MANGROVE_VARIETIES[selectedVariety];
+      const valid = isValidPlantPos(mouse.x, mouse.y) && coins >= spec.cost;
+      const protRadius = 90 + spec.protection * 110;
       ctx.save();
       ctx.translate(mouse.x, mouse.y);
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.2;
       ctx.fillStyle = valid ? '#2ee6a6' : '#ff5c6c';
       ctx.beginPath();
-      ctx.arc(0, -10, 26, 0, Math.PI * 2);
+      ctx.arc(0, 0, protRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.arc(0, -10, 26 * spec.scale, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = valid ? '#ffffff' : '#ff5c6c';
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
-      ctx.arc(0, 0, 30, 0, Math.PI * 2);
+      ctx.arc(0, 0, protRadius, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
