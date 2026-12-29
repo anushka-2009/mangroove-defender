@@ -491,6 +491,41 @@ kbd {
   transform: translateX(3px);
 }
 
+.level-card-item.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+.level-card-item.locked:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border-glass);
+  transform: none;
+}
+
+.level-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.diff-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.68rem;
+  background: rgba(46, 230, 166, 0.16);
+  color: var(--accent);
+}
+
+.stars-display {
+  color: #ffd166;
+  letter-spacing: 1px;
+}
+
 .level-card-info strong {
   display: block;
   font-size: 0.95rem;

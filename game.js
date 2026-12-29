@@ -50,6 +50,7 @@
     {
       num: 1,
       name: 'Calm Estuary',
+      difficulty: 'Beginner',
       desc: 'Plastic debris is drifting toward the young mangrove roots.',
       waves: 3,
       spawnInterval: 1.35,
@@ -62,6 +63,7 @@
     {
       num: 2,
       name: 'Rising Tide',
+      difficulty: 'Moderate',
       desc: 'Stronger waves, 5 mangroves, 7 planting spots, and a 90s countdown!',
       waves: 4,
       timeLimit: 90,
@@ -75,6 +77,7 @@
     {
       num: 3,
       name: 'Industrial Coast',
+      difficulty: 'Hard',
       desc: 'Shifting planting zones, stronger waves, 8 spots, 5 waves, and a 75s timer!',
       waves: 5,
       timeLimit: 75,
@@ -88,6 +91,7 @@
     {
       num: 4,
       name: 'Storm Surge',
+      difficulty: 'Extreme',
       desc: 'Thunderstorms, lightning, heavy rain, 10 spots, 6 waves, and a 60s timer!',
       waves: 6,
       timeLimit: 60,
@@ -101,6 +105,7 @@
     {
       num: 5,
       name: 'Apex Dredger',
+      difficulty: 'Apex',
       desc: 'Massive waves, 12 shifting spots, limited resources, 7 waves, and the Final Mega Wave!',
       waves: 7,
       spawnInterval: 0.85,
@@ -307,26 +312,53 @@
     }
   }
 
-  // Build level selection cards
-  LEVELS.forEach((lvl, idx) => {
-    const card = document.createElement('div');
-    card.className = 'level-card-item';
-    card.innerHTML = `
-      <div class="level-card-info">
-        <strong>Level ${lvl.num}: ${lvl.name}</strong>
-        <span>${lvl.desc}</span>
-      </div>
-      <span class="level-card-play">Play ▶</span>
-    `;
-    card.addEventListener('click', () => {
-      ensureAudio();
-      startMusicLoop();
-      score = 0;
-      screenLevels.classList.add('hidden');
-      startLevel(idx);
+  // Level Progress (persisted in localStorage)
+  const PROGRESS_KEY = 'mangrove_defender_progress_v1';
+  let levelProgress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null') || {
+    unlocked: [true, false, false, false, false],
+    bestScores: [0, 0, 0, 0, 0],
+    stars: [0, 0, 0, 0, 0]
+  };
+
+  function saveProgress() {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(levelProgress));
+  }
+
+  function renderLevelCards() {
+    levelCardsContainer.innerHTML = '';
+    LEVELS.forEach((lvl, idx) => {
+      const unlocked = levelProgress.unlocked[idx];
+      const starsCount = levelProgress.stars[idx] || 0;
+      const best = levelProgress.bestScores[idx] || 0;
+      const starsStr = '★'.repeat(starsCount) + '☆'.repeat(3 - starsCount);
+
+      const card = document.createElement('div');
+      card.className = 'level-card-item' + (unlocked ? '' : ' locked');
+      card.innerHTML = `
+        <div class="level-card-info">
+          <strong>Level ${lvl.num}: ${lvl.name}</strong>
+          <span>${lvl.desc}</span>
+          <div class="level-card-meta">
+            <span class="diff-tag">${lvl.difficulty}</span>
+            <span class="stars-display">${starsStr}</span>
+            <span>Best: ${best}</span>
+          </div>
+        </div>
+        <span class="level-card-play">${unlocked ? 'Play ▶' : '🔒 Locked'}</span>
+      `;
+      if (unlocked) {
+        card.addEventListener('click', () => {
+          ensureAudio();
+          startMusicLoop();
+          score = 0;
+          screenLevels.classList.add('hidden');
+          startLevel(idx);
+        });
+      }
+      levelCardsContainer.appendChild(card);
     });
-    levelCardsContainer.appendChild(card);
-  });
+  }
+  renderLevelCards();
 
   // Responsive canvas scaling
   function resizeCanvas() {
@@ -541,6 +573,7 @@
   });
 
   document.getElementById('btn-level-select').addEventListener('click', () => {
+    renderLevelCards();
     screenStart.classList.add('hidden');
     screenLevels.classList.remove('hidden');
   });
@@ -938,6 +971,15 @@
         const coinBonus = coins;
         score += levelBonus + healthBonus + coinBonus;
         updateHUD();
+
+        // Save progress, stars, best score, and unlock next level
+        const earnedStars = forestHealth >= 85 ? 3 : forestHealth >= 55 ? 2 : 1;
+        levelProgress.stars[currentLevelIdx] = Math.max(levelProgress.stars[currentLevelIdx], earnedStars);
+        levelProgress.bestScores[currentLevelIdx] = Math.max(levelProgress.bestScores[currentLevelIdx], score);
+        if (currentLevelIdx + 1 < LEVELS.length) {
+          levelProgress.unlocked[currentLevelIdx + 1] = true;
+        }
+        saveProgress();
 
         if (currentLevelIdx < LEVELS.length - 1) {
           state = 'levelComplete';
