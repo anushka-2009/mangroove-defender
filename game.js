@@ -769,7 +769,7 @@
   document.getElementById('btn-retry').addEventListener('click', () => {
     screenEnd.classList.add('hidden');
     score = 0;
-    startLevel(0);
+    startLevel(currentLevelIdx);
   });
 
   document.getElementById('btn-end-menu').addEventListener('click', () => {
@@ -1025,7 +1025,8 @@
       desc.textContent = 'Pollution overwhelmed the mangrove roots. Regroup and try again!';
     }
     document.getElementById('end-score').textContent = score;
-    document.getElementById('end-level').textContent = LEVELS[currentLevelIdx].num;
+    document.getElementById('end-waves').textContent = `${Math.max(0, currentWave - (victory ? 0 : 1))} / ${LEVELS[currentLevelIdx].waves}`;
+    document.getElementById('end-health').textContent = `${Math.max(0, Math.round(forestHealth))}%`;
   }
 
   // Main Update Loop
