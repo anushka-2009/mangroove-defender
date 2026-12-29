@@ -88,8 +88,9 @@
     {
       num: 4,
       name: 'Storm Surge',
-      desc: 'A coastal storm accelerates all threats toward the mangroves.',
-      waves: 4,
+      desc: 'Thunderstorms, lightning, heavy rain, 10 spots, 6 waves, and a 60s timer!',
+      waves: 6,
+      timeLimit: 60,
       spawnInterval: 0.85,
       enemies: ['plastic', 'oil', 'toxic', 'barge'],
       waterTop: '#0d2b3e',
@@ -247,6 +248,8 @@
   let mangroves = [];
   let selectedMangrove = null;
   let raindrops = [];
+  let lightningAlpha = 0;
+  let lightningTimer = 3.5;
   let clouds = [];
   let birds = [];
 
@@ -1122,7 +1125,7 @@
       }
     }
 
-    // Rain
+    // Rain & Thunderstorms
     if (lvl.rain) {
       for (const r of raindrops) {
         r.x -= 120 * dt;
@@ -1130,6 +1133,15 @@
         if (r.y > H) {
           r.y = -20;
           r.x = Math.random() * (W + 100);
+        }
+      }
+      if (currentLevelIdx >= 3) {
+        if (lightningAlpha > 0) lightningAlpha = Math.max(0, lightningAlpha - dt * 2.5);
+        lightningTimer -= dt;
+        if (lightningTimer <= 0) {
+          lightningAlpha = 0.65;
+          lightningTimer = 3.0 + Math.random() * 4.0;
+          shakeTime = 0.18;
         }
       }
     }
@@ -1308,9 +1320,9 @@
       }
     }
 
-    // Level 1 (5 spots), Level 2 (7 spots), Level 3 (8 shifting spots)
-    if (state === 'playing' && currentLevelIdx <= 2) {
-      const spotCount = currentLevelIdx === 0 ? 5 : currentLevelIdx === 1 ? 7 : 8;
+    // Level 1 (5), Level 2 (7), Level 3 (8 shifting), Level 4 (10) Planting Positions
+    if (state === 'playing' && currentLevelIdx <= 3) {
+      const spotCount = currentLevelIdx === 0 ? 5 : currentLevelIdx === 1 ? 7 : currentLevelIdx === 2 ? 8 : 10;
       const stepY = (H - 210) / (spotCount - 1);
       for (let i = 0; i < spotCount; i++) {
         const shiftX = currentLevelIdx === 2 ? Math.sin(time * 0.9 + i) * 18 : 0;
@@ -1538,16 +1550,21 @@
       }
     }
 
-    // Rain overlay for storm levels
+    // Rain & Lightning overlay for storm levels
     if (lvl.rain && state === 'playing') {
-      ctx.strokeStyle = 'rgba(180, 225, 255, 0.25)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(180, 225, 255, 0.35)';
+      ctx.lineWidth = currentLevelIdx >= 3 ? 2 : 1.5;
       ctx.beginPath();
       for (const r of raindrops) {
         ctx.moveTo(r.x, r.y);
-        ctx.lineTo(r.x - 4, r.y + r.len);
+        ctx.lineTo(r.x - 5, r.y + r.len);
       }
       ctx.stroke();
+
+      if (lightningAlpha > 0) {
+        ctx.fillStyle = `rgba(220, 240, 255, ${lightningAlpha})`;
+        ctx.fillRect(0, 0, W, H);
+      }
     }
 
     ctx.restore();
