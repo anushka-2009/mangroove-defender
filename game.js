@@ -221,6 +221,7 @@
   let particles = [];
   let floatingTexts = [];
   let mangroves = [];
+  let selectedMangrove = null;
   let raindrops = [];
   let clouds = [];
   let birds = [];
@@ -326,9 +327,82 @@
     mouse.y = ((e.clientY - rect.top) / rect.height) * H;
   });
 
-  canvas.addEventListener('mousedown', () => {
-    mouse.down = true;
+  canvas.addEventListener('mousedown', e => {
+    if (e.button === 0) {
+      mouse.down = true;
+      if (state === 'playing' && selectedTool === 2) {
+        handleMangroveClick(mouse.x, mouse.y);
+      }
+    }
   });
+
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (state !== 'playing') return;
+    const hit = findMangroveAt(mouse.x, mouse.y);
+    if (hit) {
+      removeMangrove(hit);
+    }
+  });
+
+  function findMangroveAt(x, y) {
+    for (let i = mangroves.length - 1; i >= 0; i--) {
+      const m = mangroves[i];
+      if (Math.hypot(x - m.x, y - m.y) <= 28 * m.scale) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  function isValidPlantPos(x, y) {
+    if (x < 30 || x > SHORE_X - 12 || y < 145 || y > H - 35) return false;
+    for (const m of mangroves) {
+      if (Math.hypot(x - m.x, y - m.y) < 44) return false;
+    }
+    return true;
+  }
+
+  function removeMangrove(m) {
+    const idx = mangroves.indexOf(m);
+    if (idx !== -1) {
+      mangroves.splice(idx, 1);
+      if (selectedMangrove === m) selectedMangrove = null;
+      addParticles(m.x, m.y, '#289662', 12);
+      addFloatingText(m.x, m.y - 20, 'Removed', '#ffb84d', 0.8);
+      playSound('hit');
+    }
+  }
+
+  function handleMangroveClick(x, y) {
+    const hit = findMangroveAt(x, y);
+    if (hit) {
+      if (selectedMangrove === hit) {
+        removeMangrove(hit);
+      } else {
+        selectedMangrove = hit;
+        addFloatingText(hit.x, hit.y - 34, 'Selected (Click again to remove)', '#eef9f6', 1.1);
+      }
+      return;
+    }
+
+    selectedMangrove = null;
+    if (isValidPlantPos(x, y)) {
+      mangroves.push({
+        x,
+        y,
+        scale: 0.9 + Math.random() * 0.25,
+        swayOffset: Math.random() * Math.PI * 2
+      });
+      forestHealth = Math.min(maxForestHealth, forestHealth + 5);
+      updateHUD();
+      playSound('heal');
+      addParticles(x, y, '#2ee6a6', 12);
+      addFloatingText(x, y - 24, '+5% Planted!', '#2ee6a6', 0.9);
+    } else {
+      addFloatingText(x, y - 16, 'Invalid spot', '#ff5c6c', 0.7);
+    }
+  }
 
   window.addEventListener('mouseup', () => {
     mouse.down = false;
@@ -941,6 +1015,14 @@
       ctx.translate(m.x, m.y);
       ctx.scale(m.scale, m.scale);
 
+      if (selectedMangrove === m) {
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // Prop roots
       ctx.strokeStyle = '#5c4033';
       ctx.lineWidth = 4;
@@ -960,6 +1042,25 @@
       ctx.beginPath();
       ctx.arc(sway - 8, -16, 20, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // Mangrove Planting Preview (Tool 3)
+    if (state === 'playing' && selectedTool === 2 && !findMangroveAt(mouse.x, mouse.y)) {
+      const valid = isValidPlantPos(mouse.x, mouse.y);
+      ctx.save();
+      ctx.translate(mouse.x, mouse.y);
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = valid ? '#2ee6a6' : '#ff5c6c';
+      ctx.beginPath();
+      ctx.arc(0, -10, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = valid ? '#ffffff' : '#ff5c6c';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 30, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
 
