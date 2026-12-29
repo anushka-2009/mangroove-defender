@@ -316,9 +316,23 @@
   const PROGRESS_KEY = 'mangrove_defender_progress_v1';
   let levelProgress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null') || {
     unlocked: [true, false, false, false, false],
+    completed: [false, false, false, false, false],
     bestScores: [0, 0, 0, 0, 0],
-    stars: [0, 0, 0, 0, 0]
+    stars: [0, 0, 0, 0, 0],
+    totalPlanted: 0,
+    achievements: {}
   };
+  if (!levelProgress.completed) levelProgress.completed = [false, false, false, false, false];
+  if (!levelProgress.achievements) levelProgress.achievements = {};
+  if (typeof levelProgress.totalPlanted !== 'number') levelProgress.totalPlanted = 0;
+
+  function unlockAchievement(id, title) {
+    if (!levelProgress.achievements[id]) {
+      levelProgress.achievements[id] = true;
+      saveProgress();
+      addFloatingText(W / 2, 110, `🏆 Achievement: ${title}`, '#ffd166', 2.0);
+    }
+  }
 
   function saveProgress() {
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(levelProgress));
@@ -471,6 +485,10 @@
       });
       const plantBonus = Math.round(spec.cost * 0.4);
       score += plantBonus;
+      levelProgress.totalPlanted += 1;
+      if (levelProgress.totalPlanted >= 10) unlockAchievement('master_planter', 'Master Planter');
+      if (selectedVariety === 'golden') unlockAchievement('golden_touch', 'Golden Touch');
+      saveProgress();
       forestHealth = Math.min(maxForestHealth, forestHealth + 5);
       updateHUD();
       playSound('heal');
@@ -972,13 +990,17 @@
         score += levelBonus + healthBonus + coinBonus;
         updateHUD();
 
-        // Save progress, stars, best score, and unlock next level
+        // Save progress, completed status, stars, best score, achievements, and unlock next level
         const earnedStars = forestHealth >= 85 ? 3 : forestHealth >= 55 ? 2 : 1;
+        levelProgress.completed[currentLevelIdx] = true;
         levelProgress.stars[currentLevelIdx] = Math.max(levelProgress.stars[currentLevelIdx], earnedStars);
         levelProgress.bestScores[currentLevelIdx] = Math.max(levelProgress.bestScores[currentLevelIdx], score);
         if (currentLevelIdx + 1 < LEVELS.length) {
           levelProgress.unlocked[currentLevelIdx + 1] = true;
         }
+        if (currentLevelIdx === 0) unlockAchievement('first_win', 'Coastal Guardian');
+        if (currentLevelIdx === 3) unlockAchievement('storm_survivor', 'Storm Survivor');
+        if (currentLevelIdx === 4) unlockAchievement('apex_hero', 'Apex Hero');
         saveProgress();
 
         if (currentLevelIdx < LEVELS.length - 1) {
