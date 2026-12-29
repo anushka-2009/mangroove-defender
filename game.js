@@ -146,8 +146,28 @@
   let audioCtx = null;
   let soundEnabled = true;
   let musicEnabled = true;
+  let musicVolume = 0.6;
+  let sfxVolume = 0.8;
   let screenShakeEnabled = true;
   let musicInterval = null;
+
+  const MUSIC_THEMES = {
+    menu: [220, 261.63, 329.63, 392.0, 329.63, 261.63],
+    lvl1: [261.63, 293.66, 329.63, 392.0, 440.0, 392.0],
+    lvl2: [293.66, 349.23, 440.0, 523.25, 440.0, 349.23],
+    lvl3: [196.0, 233.08, 261.63, 293.66, 261.63, 233.08],
+    lvl4: [174.61, 207.65, 261.63, 311.13, 261.63, 207.65],
+    lvl5: [146.83, 174.61, 220.0, 261.63, 293.66, 220.0],
+    victory: [261.63, 329.63, 392.0, 523.25, 659.25, 523.25],
+    defeat: [220.0, 196.0, 174.61, 164.81, 146.83, 130.81]
+  };
+
+  function getActiveTheme() {
+    if (state === 'menu') return 'menu';
+    if (state === 'levelComplete') return 'victory';
+    if (state === 'end') return forestHealth > 0 ? 'victory' : 'defeat';
+    return `lvl${currentLevelIdx + 1}`;
+  }
 
   function ensureAudio() {
     if (!audioCtx) {
@@ -158,24 +178,25 @@
 
   function startMusicLoop() {
     if (musicInterval) return;
-    const notes = [220, 261.63, 329.63, 392.0, 329.63, 261.63];
     let step = 0;
     musicInterval = setInterval(() => {
       if (!musicEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const notes = MUSIC_THEMES[getActiveTheme()] || MUSIC_THEMES.menu;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = 'sine';
+      osc.type = state === 'playing' && currentLevelIdx >= 3 ? 'triangle' : 'sine';
       osc.frequency.setValueAtTime(notes[step % notes.length], now);
+      const peak = 0.05 * musicVolume;
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.035, now + 0.25);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+      gain.gain.linearRampToValueAtTime(Math.max(0.001, peak), now + 0.2);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start(now);
-      osc.stop(now + 1.15);
+      osc.stop(now + 1.0);
       step++;
-    }, 900);
+    }, 800);
   }
 
   function playSound(type) {
@@ -185,8 +206,11 @@
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
+    const volGain = audioCtx.createGain();
+    volGain.gain.setValueAtTime(sfxVolume, now);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(volGain);
+    volGain.connect(audioCtx.destination);
 
     if (type === 'shoot') {
       osc.type = 'sine';
@@ -583,6 +607,12 @@
   document.getElementById('btn-set-shake').addEventListener('click', () => {
     screenShakeEnabled = !screenShakeEnabled;
     syncAudioUI();
+  });
+  document.getElementById('slider-music-vol').addEventListener('input', e => {
+    musicVolume = Number(e.target.value) / 100;
+  });
+  document.getElementById('slider-sfx-vol').addEventListener('input', e => {
+    sfxVolume = Number(e.target.value) / 100;
   });
 
   function togglePause() {
