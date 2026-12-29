@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mangrove Defender — 2D Coastal Guardian</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="game-wrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Top HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-left">
+          <div class="hud-pill">
+            <span class="label">LEVEL</span>
+            <span id="hud-level" class="value">1 / 5</span>
+          </div>
+          <div class="hud-pill">
+            <span class="label">FOREST</span>
+            <div class="bar-track">
+              <div id="hud-health-bar" class="bar-fill health"></div>
+            </div>
+            <span id="hud-health-text" class="value">100%</span>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-pill">
+            <span class="label">WAVE</span>
+            <span id="hud-wave" class="value">1 / 3</span>
+          </div>
+          <div class="hud-pill">
+            <span class="label">SCORE</span>
+            <span id="hud-score" class="value">0</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="ability-bar">
+            <button class="ability-btn active" data-tool="0" title="Hydro-Pulse (1)">
+              <span class="key">1</span>
+              <span class="name">Hydro</span>
+            </button>
+            <button class="ability-btn" data-tool="1" title="Bio-Net (2)">
+              <span class="key">2</span>
+              <span class="name">Bio-Net</span>
+            </button>
+            <button class="ability-btn" data-tool="2" title="Seed-Pod (3)">
+              <span class="key">3</span>
+              <span class="name">Heal</span>
+            </button>
+          </div>
+          <button id="btn-mute" class="icon-btn" title="Toggle Sound (M)">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="Pause (P)">⏸</button>
+        </div>
+      </div>
+
+      <!-- Start / Title Screen -->
+      <div id="screen-start" class="overlay">
+        <div class="card">
+          <div class="badge">2D COASTAL DEFENSE</div>
+          <h1>Mangrove Defender</h1>
+          <p class="subtitle">
+            Protect the coastal mangrove forest from incoming plastic, oil slicks, toxic runoff, and industrial dredgers across 5 escalating levels.
+          </p>
+
+          <div class="controls-grid">
+            <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Move Guardian</div>
+            <div class="control-item"><kbd>Mouse</kbd> Aim &amp; <kbd>Click</kbd> / <kbd>Space</kbd> Fire</div>
+            <div class="control-item"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Switch Tools</div>
+            <div class="control-item"><kbd>P</kbd> Pause &nbsp;|&nbsp; <kbd>M</kbd> Mute</div>
+          </div>
+
+          <div class="level-select">
+            <span class="level-select-label">Select Starting Level:</span>
+            <div id="level-buttons" class="level-buttons"></div>
+          </div>
+
+          <button id="btn-start" class="primary-btn">Start Mission</button>
+        </div>
+      </div>
+
+      <!-- Pause Screen -->
+      <div id="screen-pause" class="overlay hidden">
+        <div class="card small">
+          <h2>Mission Paused</h2>
+          <p class="subtitle">Take a breather, Guardian. The tide waits for no one.</p>
+          <div class="btn-row">
+            <button id="btn-resume" class="primary-btn">Resume</button>
+            <button id="btn-restart-level" class="secondary-btn">Restart Level</button>
+            <button id="btn-quit" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Complete Screen -->
+      <div id="screen-level-complete" class="overlay hidden">
+        <div class="card small">
+          <div class="badge success">SECTOR SECURED</div>
+          <h2 id="level-complete-title">Level 1 Complete!</h2>
+          <p id="level-complete-desc" class="subtitle"></p>
+          <div class="stats-row">
+            <div class="stat"><span>Score</span><strong id="lc-score">0</strong></div>
+            <div class="stat"><span>Forest Health</span><strong id="lc-health">100%</strong></div>
+          </div>
+          <button id="btn-next-level" class="primary-btn">Next Level →</button>
+        </div>
+      </div>
+
+      <!-- Game Over / Victory Screen -->
+      <div id="screen-end" class="overlay hidden">
+        <div class="card small">
+          <div id="end-badge" class="badge">GAME OVER</div>
+          <h2 id="end-title">The Forest Fell</h2>
+          <p id="end-desc" class="subtitle"></p>
+          <div class="stats-row">
+            <div class="stat"><span>Final Score</span><strong id="end-score">0</strong></div>
+            <div class="stat"><span>Level Reached</span><strong id="end-level">1</strong></div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-retry" class="primary-btn">Play Again</button>
+            <button id="btn-end-menu" class="secondary-btn">Main Menu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

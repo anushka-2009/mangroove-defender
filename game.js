@@ -1,0 +1,841 @@
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Logical resolution for consistent 16:9 gameplay
+  const W = 1280;
+  const H = 720;
+  const SHORE_X = 185;
+
+  // UI Elements
+  const hud = document.getElementById('hud');
+  const hudLevel = document.getElementById('hud-level');
+  const hudWave = document.getElementById('hud-wave');
+  const hudScore = document.getElementById('hud-score');
+  const hudHealthBar = document.getElementById('hud-health-bar');
+  const hudHealthText = document.getElementById('hud-health-text');
+
+  const screenStart = document.getElementById('screen-start');
+  const screenPause = document.getElementById('screen-pause');
+  const screenLevelComplete = document.getElementById('screen-level-complete');
+  const screenEnd = document.getElementById('screen-end');
+
+  const levelButtonsContainer = document.getElementById('level-buttons');
+  const abilityBtns = document.querySelectorAll('.ability-btn');
+
+  // Level definitions (5 playable levels)
+  const LEVELS = [
+    {
+      num: 1,
+      name: 'Calm Estuary',
+      desc: 'Plastic debris is drifting toward the young mangrove roots.',
+      waves: 3,
+      spawnInterval: 1.35,
+      enemies: ['plastic', 'driftwood'],
+      waterTop: '#0d4f6b',
+      waterBot: '#082c42',
+      rain: false,
+      boss: false
+    },
+    {
+      num: 2,
+      name: 'Rising Tide',
+      desc: 'Oil slicks and faster currents threaten the shoreline.',
+      waves: 3,
+      spawnInterval: 1.15,
+      enemies: ['plastic', 'driftwood', 'oil'],
+      waterTop: '#0b445e',
+      waterBot: '#062436',
+      rain: false,
+      boss: false
+    },
+    {
+      num: 3,
+      name: 'Industrial Coast',
+      desc: 'Toxic runoff barrels and bulldozer barges are approaching!',
+      waves: 4,
+      spawnInterval: 1.0,
+      enemies: ['plastic', 'oil', 'toxic', 'barge'],
+      waterTop: '#113c4f',
+      waterBot: '#071f2b',
+      rain: false,
+      boss: false
+    },
+    {
+      num: 4,
+      name: 'Storm Surge',
+      desc: 'A coastal storm accelerates all threats toward the mangroves.',
+      waves: 4,
+      spawnInterval: 0.85,
+      enemies: ['plastic', 'oil', 'toxic', 'barge'],
+      waterTop: '#0d2b3e',
+      waterBot: '#051521',
+      rain: true,
+      boss: false
+    },
+    {
+      num: 5,
+      name: 'Apex Dredger',
+      desc: 'The Mega-Dredger has arrived! Defend the heart of the forest.',
+      waves: 3,
+      spawnInterval: 0.9,
+      enemies: ['oil', 'toxic', 'barge'],
+      waterTop: '#152538',
+      waterBot: '#060f1a',
+      rain: true,
+      boss: true
+    }
+  ];
+
+  // Enemy archetypes
+  const ENEMY_TYPES = {
+    plastic: { hp: 20, speed: 95, radius: 18, damage: 6, score: 15, color: '#63d2ff', label: 'Plastic' },
+    driftwood: { hp: 35, speed: 75, radius: 22, damage: 9, score: 25, color: '#b57c4a', label: 'Driftwood' },
+    oil: { hp: 45, speed: 85, radius: 26, damage: 12, score: 35, color: '#2b2d42', label: 'Oil Slick' },
+    toxic: { hp: 65, speed: 105, radius: 22, damage: 15, score: 50, color: '#a7e82e', label: 'Toxic Barrel' },
+    barge: { hp: 140, speed: 52, radius: 34, damage: 22, score: 100, color: '#e05a47', label: 'Barge' },
+    boss: { hp: 900, speed: 24, radius: 64, damage: 40, score: 500, color: '#d9383a', label: 'Mega-Dredger' }
+  };
+
+  // Web Audio API synth for crisp sound effects
+  let audioCtx = null;
+  let muted = false;
+
+  function playSound(type) {
+    if (muted) return;
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'shoot') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.09);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    } else if (type === 'net') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.14);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    } else if (type === 'heal') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    } else if (type === 'hit') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(70, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === 'damage') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(120, now);
+      osc.frequency.exponentialRampToValueAtTime(45, now + 0.2);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    }
+  }
+
+  // Game State
+  let state = 'menu'; // menu | playing | paused | levelComplete | end
+  let selectedStartLevel = 1;
+  let currentLevelIdx = 0;
+  let currentWave = 1;
+  let score = 0;
+  let forestHealth = 100;
+  let maxForestHealth = 100;
+  let selectedTool = 0; // 0: Hydro-Pulse, 1: Bio-Net, 2: Seed-Pod Heal
+  let shakeTime = 0;
+  let waveEnemiesRemaining = 0;
+  let spawnTimer = 0;
+  let bossSpawned = false;
+  let healCooldown = 0;
+
+  const keys = {};
+  const mouse = { x: W / 2, y: H / 2, down: false };
+
+  const player = {
+    x: 240,
+    y: H / 2,
+    radius: 22,
+    speed: 310,
+    fireCooldown: 0
+  };
+
+  let projectiles = [];
+  let enemies = [];
+  let particles = [];
+  let floatingTexts = [];
+  let mangroves = [];
+  let raindrops = [];
+
+  // Initialize mangrove trees along shoreline
+  function initMangroves() {
+    mangroves = [];
+    const count = 8;
+    const spacing = (H - 100) / (count - 1);
+    for (let i = 0; i < count; i++) {
+      mangroves.push({
+        x: 75 + (i % 2) * 35,
+        y: 55 + i * spacing,
+        scale: 0.85 + Math.random() * 0.3,
+        swayOffset: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function initRain() {
+    raindrops = [];
+    for (let i = 0; i < 90; i++) {
+      raindrops.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        len: 12 + Math.random() * 14,
+        speed: 550 + Math.random() * 250
+      });
+    }
+  }
+
+  // Build level select buttons
+  for (let i = 1; i <= 5; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'lvl-btn' + (i === 1 ? ' selected' : '');
+    btn.textContent = i;
+    btn.addEventListener('click', () => {
+      selectedStartLevel = i;
+      document.querySelectorAll('.lvl-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+    levelButtonsContainer.appendChild(btn);
+  }
+
+  // Responsive canvas scaling
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // Input listeners
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (k === '1') selectTool(0);
+    if (k === '2') selectTool(1);
+    if (k === '3') selectTool(2);
+    if (k === 'p' || k === 'escape') togglePause();
+    if (k === 'm') toggleMute();
+  });
+
+  window.addEventListener('keyup', e => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * W;
+    mouse.y = ((e.clientY - rect.top) / rect.height) * H;
+  });
+
+  canvas.addEventListener('mousedown', () => {
+    mouse.down = true;
+  });
+
+  window.addEventListener('mouseup', () => {
+    mouse.down = false;
+  });
+
+  function selectTool(idx) {
+    selectedTool = idx;
+    abilityBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+  }
+
+  abilityBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => selectTool(idx));
+  });
+
+  function toggleMute() {
+    muted = !muted;
+    document.getElementById('btn-mute').textContent = muted ? '🔇' : '🔊';
+  }
+  document.getElementById('btn-mute').addEventListener('click', toggleMute);
+
+  function togglePause() {
+    if (state === 'playing') {
+      state = 'paused';
+      screenPause.classList.remove('hidden');
+    } else if (state === 'paused') {
+      state = 'playing';
+      screenPause.classList.add('hidden');
+    }
+  }
+  document.getElementById('btn-pause').addEventListener('click', togglePause);
+  document.getElementById('btn-resume').addEventListener('click', togglePause);
+
+  // Start / Menu / Retry buttons
+  document.getElementById('btn-start').addEventListener('click', () => {
+    score = 0;
+    startLevel(selectedStartLevel - 1);
+  });
+
+  document.getElementById('btn-restart-level').addEventListener('click', () => {
+    screenPause.classList.add('hidden');
+    startLevel(currentLevelIdx);
+  });
+
+  document.getElementById('btn-quit').addEventListener('click', () => {
+    screenPause.classList.add('hidden');
+    hud.classList.add('hidden');
+    screenStart.classList.remove('hidden');
+    state = 'menu';
+  });
+
+  document.getElementById('btn-next-level').addEventListener('click', () => {
+    screenLevelComplete.classList.add('hidden');
+    startLevel(currentLevelIdx + 1);
+  });
+
+  document.getElementById('btn-retry').addEventListener('click', () => {
+    screenEnd.classList.add('hidden');
+    score = 0;
+    startLevel(0);
+  });
+
+  document.getElementById('btn-end-menu').addEventListener('click', () => {
+    screenEnd.classList.add('hidden');
+    hud.classList.add('hidden');
+    screenStart.classList.remove('hidden');
+    state = 'menu';
+  });
+
+  function startLevel(idx) {
+    currentLevelIdx = idx;
+    currentWave = 1;
+    forestHealth = maxForestHealth;
+    projectiles = [];
+    enemies = [];
+    particles = [];
+    floatingTexts = [];
+    bossSpawned = false;
+    healCooldown = 0;
+    player.x = 240;
+    player.y = H / 2;
+    player.fireCooldown = 0;
+
+    initMangroves();
+    initRain();
+    setupWave();
+
+    screenStart.classList.add('hidden');
+    screenPause.classList.add('hidden');
+    screenLevelComplete.classList.add('hidden');
+    screenEnd.classList.add('hidden');
+    hud.classList.remove('hidden');
+
+    state = 'playing';
+    updateHUD();
+  }
+
+  function setupWave() {
+    const lvl = LEVELS[currentLevelIdx];
+    waveEnemiesRemaining = 7 + currentLevelIdx * 3 + currentWave * 2;
+    spawnTimer = 0.6;
+    addFloatingText(W / 2, H / 2 - 40, `Level ${lvl.num}: ${lvl.name} — Wave ${currentWave}`, '#2ee6a6', 1.6);
+  }
+
+  function updateHUD() {
+    const lvl = LEVELS[currentLevelIdx];
+    hudLevel.textContent = `${lvl.num} / ${LEVELS.length}`;
+    hudWave.textContent = `${currentWave} / ${lvl.waves}`;
+    hudScore.textContent = score;
+    const pct = Math.max(0, Math.round((forestHealth / maxForestHealth) * 100));
+    hudHealthBar.style.width = `${pct}%`;
+    hudHealthBar.style.background =
+      pct > 50 ? 'linear-gradient(90deg, #2ee6a6, #18b882)' :
+      pct > 25 ? 'linear-gradient(90deg, #ffb84d, #e68a00)' :
+      'linear-gradient(90deg, #ff5c6c, #d92638)';
+    hudHealthText.textContent = `${pct}%`;
+  }
+
+  function spawnEnemy(typeOverride) {
+    const lvl = LEVELS[currentLevelIdx];
+    const typeKey = typeOverride || lvl.enemies[Math.floor(Math.random() * lvl.enemies.length)];
+    const spec = ENEMY_TYPES[typeKey];
+    const margin = spec.radius + 20;
+    enemies.push({
+      type: typeKey,
+      x: W + spec.radius + 10,
+      y: margin + Math.random() * (H - margin * 2),
+      hp: spec.hp,
+      maxHp: spec.hp,
+      speed: spec.speed * (0.9 + Math.random() * 0.2),
+      radius: spec.radius,
+      damage: spec.damage,
+      score: spec.score,
+      color: spec.color,
+      slowTimer: 0,
+      wobble: Math.random() * Math.PI * 2
+    });
+  }
+
+  function firePlayerTool() {
+    const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+    if (selectedTool === 0) {
+      // Hydro-Pulse: fast, reliable
+      player.fireCooldown = 0.18;
+      projectiles.push({
+        x: player.x + Math.cos(angle) * 24,
+        y: player.y + Math.sin(angle) * 24,
+        vx: Math.cos(angle) * 680,
+        vy: Math.sin(angle) * 680,
+        radius: 7,
+        damage: 22,
+        type: 'hydro',
+        color: '#5ef2ff'
+      });
+      playSound('shoot');
+    } else if (selectedTool === 1) {
+      // Bio-Net: wider, slows enemies
+      player.fireCooldown = 0.42;
+      projectiles.push({
+        x: player.x + Math.cos(angle) * 24,
+        y: player.y + Math.sin(angle) * 24,
+        vx: Math.cos(angle) * 480,
+        vy: Math.sin(angle) * 480,
+        radius: 16,
+        damage: 14,
+        type: 'net',
+        color: '#2ee6a6'
+      });
+      playSound('net');
+    } else if (selectedTool === 2) {
+      // Seed-Pod Heal: restores forest health
+      if (healCooldown > 0) return;
+      healCooldown = 4.0;
+      player.fireCooldown = 0.4;
+      forestHealth = Math.min(maxForestHealth, forestHealth + 18);
+      updateHUD();
+      playSound('heal');
+      addFloatingText(SHORE_X, player.y, '+18% Forest Restored!', '#2ee6a6', 1.2);
+      for (let i = 0; i < 16; i++) {
+        particles.push({
+          x: SHORE_X - 40 + Math.random() * 60,
+          y: Math.random() * H,
+          vx: (Math.random() - 0.5) * 40,
+          vy: -40 - Math.random() * 60,
+          life: 0.9,
+          maxLife: 0.9,
+          color: '#2ee6a6',
+          size: 4
+        });
+      }
+    }
+  }
+
+  function addParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 140;
+      particles.push({
+        x, y,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp,
+        life: 0.5 + Math.random() * 0.3,
+        maxLife: 0.8,
+        color,
+        size: 3 + Math.random() * 3
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color, duration = 1.0) {
+    floatingTexts.push({ x, y, text, color, life: duration, maxLife: duration });
+  }
+
+  function endGame(victory) {
+    state = 'end';
+    hud.classList.add('hidden');
+    screenEnd.classList.remove('hidden');
+
+    const badge = document.getElementById('end-badge');
+    const title = document.getElementById('end-title');
+    const desc = document.getElementById('end-desc');
+
+    if (victory) {
+      badge.textContent = 'VICTORY';
+      badge.className = 'badge success';
+      title.textContent = 'Mangroves Saved!';
+      desc.textContent = 'You defeated the Mega-Dredger and protected all 5 coastal sectors!';
+    } else {
+      badge.textContent = 'GAME OVER';
+      badge.className = 'badge danger';
+      title.textContent = 'The Forest Fell';
+      desc.textContent = 'Pollution overwhelmed the mangrove roots. Regroup and try again!';
+    }
+    document.getElementById('end-score').textContent = score;
+    document.getElementById('end-level').textContent = LEVELS[currentLevelIdx].num;
+  }
+
+  // Main Update Loop
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    if (state === 'playing') {
+      update(dt, now / 1000);
+    }
+    render(now / 1000);
+    requestAnimationFrame(loop);
+  }
+
+  function update(dt, time) {
+    const lvl = LEVELS[currentLevelIdx];
+
+    if (shakeTime > 0) shakeTime -= dt;
+    if (player.fireCooldown > 0) player.fireCooldown -= dt;
+    if (healCooldown > 0) healCooldown -= dt;
+
+    // Player movement
+    let dx = 0, dy = 0;
+    if (keys['w'] || keys['arrowup']) dy -= 1;
+    if (keys['s'] || keys['arrowdown']) dy += 1;
+    if (keys['a'] || keys['arrowleft']) dx -= 1;
+    if (keys['d'] || keys['arrowright']) dx += 1;
+    if (dx !== 0 && dy !== 0) {
+      const inv = 1 / Math.SQRT2;
+      dx *= inv;
+      dy *= inv;
+    }
+    player.x = Math.max(SHORE_X + 20, Math.min(W - 80, player.x + dx * player.speed * dt));
+    player.y = Math.max(36, Math.min(H - 36, player.y + dy * player.speed * dt));
+
+    // Firing
+    if ((mouse.down || keys[' ']) && player.fireCooldown <= 0) {
+      firePlayerTool();
+    }
+
+    // Spawning
+    if (waveEnemiesRemaining > 0) {
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnEnemy();
+        waveEnemiesRemaining--;
+        spawnTimer = lvl.spawnInterval * (0.8 + Math.random() * 0.4);
+      }
+    } else if (lvl.boss && currentWave === lvl.waves && !bossSpawned) {
+      bossSpawned = true;
+      spawnEnemy('boss');
+      addFloatingText(W / 2, H / 2, 'WARNING: MEGA-DREDGER APPROACHING!', '#ff5c6c', 2.0);
+    } else if (enemies.length === 0) {
+      // Wave cleared
+      if (currentWave < lvl.waves) {
+        currentWave++;
+        setupWave();
+        updateHUD();
+      } else {
+        // Level complete
+        if (currentLevelIdx < LEVELS.length - 1) {
+          state = 'levelComplete';
+          document.getElementById('level-complete-title').textContent = `Level ${lvl.num} Complete!`;
+          document.getElementById('level-complete-desc').textContent = `${lvl.name} is safe. Ready for the next sector?`;
+          document.getElementById('lc-score').textContent = score;
+          document.getElementById('lc-health').textContent = `${Math.round(forestHealth)}%`;
+          screenLevelComplete.classList.remove('hidden');
+        } else {
+          endGame(true);
+        }
+        return;
+      }
+    }
+
+    // Projectiles
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.x < -40 || p.x > W + 40 || p.y < -40 || p.y > H + 40) {
+        projectiles.splice(i, 1);
+      }
+    }
+
+    // Enemies
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (e.slowTimer > 0) e.slowTimer -= dt;
+      const spd = e.slowTimer > 0 ? e.speed * 0.45 : e.speed;
+      e.x -= spd * dt;
+      e.y += Math.sin(time * 2.5 + e.wobble) * 18 * dt;
+
+      // Check collision with projectiles
+      for (let j = projectiles.length - 1; j >= 0; j--) {
+        const p = projectiles[j];
+        const dist = Math.hypot(e.x - p.x, e.y - p.y);
+        if (dist < e.radius + p.radius) {
+          e.hp -= p.damage;
+          if (p.type === 'net') e.slowTimer = 2.5;
+          addParticles(p.x, p.y, p.color, 6);
+          projectiles.splice(j, 1);
+          playSound('hit');
+
+          if (e.hp <= 0) {
+            score += e.score;
+            addParticles(e.x, e.y, e.color, 14);
+            addFloatingText(e.x, e.y - 10, `+${e.score}`, '#ffd166', 0.8);
+            enemies.splice(i, 1);
+            updateHUD();
+            break;
+          }
+        }
+      }
+
+      // Check if enemy reached shoreline
+      if (enemies[i] && e.x - e.radius <= SHORE_X) {
+        forestHealth -= e.damage;
+        shakeTime = 0.25;
+        playSound('damage');
+        addParticles(SHORE_X, e.y, '#ff5c6c', 14);
+        addFloatingText(SHORE_X + 20, e.y, `-${e.damage}%`, '#ff5c6c', 1.0);
+        enemies.splice(i, 1);
+        updateHUD();
+
+        if (forestHealth <= 0) {
+          forestHealth = 0;
+          updateHUD();
+          endGame(false);
+          return;
+        }
+      }
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    // Floating texts
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    // Rain
+    if (lvl.rain) {
+      for (const r of raindrops) {
+        r.x -= 120 * dt;
+        r.y += r.speed * dt;
+        if (r.y > H) {
+          r.y = -20;
+          r.x = Math.random() * (W + 100);
+        }
+      }
+    }
+  }
+
+  function render(time) {
+    const lvl = LEVELS[currentLevelIdx] || LEVELS[0];
+    ctx.save();
+
+    if (shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+    }
+
+    // Ocean gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, lvl.waterTop);
+    grad.addColorStop(1, lvl.waterBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Animated water ripples
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.lineWidth = 2;
+    for (let y = 60; y < H; y += 75) {
+      ctx.beginPath();
+      for (let x = SHORE_X; x <= W; x += 40) {
+        const wy = y + Math.sin(x * 0.02 + time * 2 + y) * 6;
+        if (x === SHORE_X) ctx.moveTo(x, wy);
+        else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+
+    // Shoreline & mudbank
+    ctx.fillStyle = '#3b2d23';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(SHORE_X, 0);
+    for (let y = 0; y <= H; y += 30) {
+      ctx.lineTo(SHORE_X + Math.sin(y * 0.04) * 10, y);
+    }
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shallow foam line
+    ctx.strokeStyle = 'rgba(180, 245, 255, 0.25)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let y = 0; y <= H; y += 30) {
+      const fx = SHORE_X + 4 + Math.sin(y * 0.04 + time * 2) * 8;
+      if (y === 0) ctx.moveTo(fx, y);
+      else ctx.lineTo(fx, y);
+    }
+    ctx.stroke();
+
+    // Mangrove trees
+    for (const m of mangroves) {
+      const sway = Math.sin(time * 1.6 + m.swayOffset) * 3;
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.scale(m.scale, m.scale);
+
+      // Prop roots
+      ctx.strokeStyle = '#5c4033';
+      ctx.lineWidth = 4;
+      for (let r = -2; r <= 2; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(r * 12, 18, r * 18, 32);
+        ctx.stroke();
+      }
+
+      // Canopy
+      ctx.fillStyle = '#1b6b46';
+      ctx.beginPath();
+      ctx.arc(sway, -10, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#289662';
+      ctx.beginPath();
+      ctx.arc(sway - 8, -16, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Player Guardian Boat
+    if (state !== 'menu') {
+      const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(angle);
+
+      // Boat hull
+      ctx.fillStyle = '#eef9f6';
+      ctx.beginPath();
+      ctx.moveTo(26, 0);
+      ctx.lineTo(-16, -15);
+      ctx.lineTo(-12, 0);
+      ctx.lineTo(-16, 15);
+      ctx.closePath();
+      ctx.fill();
+
+      // Accent stripe
+      ctx.fillStyle = '#2ee6a6';
+      ctx.fillRect(-8, -5, 20, 10);
+      ctx.restore();
+    }
+
+    // Projectiles
+    for (const p of projectiles) {
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Enemies
+    for (const e of enemies) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+
+      ctx.fillStyle = e.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (e.slowTimer > 0) {
+        ctx.strokeStyle = '#2ee6a6';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Health bar for damaged or boss enemies
+      if (e.hp < e.maxHp || e.type === 'boss') {
+        const bw = e.radius * 1.8;
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.fillRect(-bw / 2, -e.radius - 12, bw, 6);
+        ctx.fillStyle = '#ff5c6c';
+        ctx.fillRect(-bw / 2, -e.radius - 12, bw * (e.hp / e.maxHp), 6);
+      }
+      ctx.restore();
+    }
+
+    // Particles
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating texts
+    ctx.font = 'bold 16px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    for (const ft of floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // Rain overlay for storm levels
+    if (lvl.rain && state === 'playing') {
+      ctx.strokeStyle = 'rgba(180, 225, 255, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (const r of raindrops) {
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - 4, r.y + r.len);
+      }
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  initMangroves();
+  requestAnimationFrame(loop);
+})();
