@@ -426,11 +426,13 @@
         scale: spec.scale,
         swayOffset: Math.random() * Math.PI * 2
       });
+      const plantBonus = Math.round(spec.cost * 0.4);
+      score += plantBonus;
       forestHealth = Math.min(maxForestHealth, forestHealth + 5);
       updateHUD();
       playSound('heal');
       addParticles(x, y, spec.highlight, 14);
-      addFloatingText(x, y - 24, `${spec.name} Planted (-${spec.cost}c)`, spec.highlight, 1.0);
+      addFloatingText(x, y - 24, `${spec.name} +${plantBonus} pts`, spec.highlight, 1.0);
     } else {
       addFloatingText(x, y - 16, 'Invalid Planting Zone!', '#ff5c6c', 0.8);
     }
@@ -871,15 +873,25 @@
     } else if (enemies.length === 0) {
       // Wave cleared
       if (currentWave < lvl.waves) {
+        const waveBonus = 50 * currentWave;
+        score += waveBonus;
+        addFloatingText(W / 2, H / 2 - 70, `Wave Survived! +${waveBonus} pts`, '#ffd166', 1.3);
         currentWave++;
         setupWave();
         updateHUD();
       } else {
         // Level complete
+        const levelBonus = 200 * lvl.num;
+        const healthBonus = Math.round(forestHealth * 3);
+        const coinBonus = coins;
+        score += levelBonus + healthBonus + coinBonus;
+        updateHUD();
+
         if (currentLevelIdx < LEVELS.length - 1) {
           state = 'levelComplete';
           document.getElementById('level-complete-title').textContent = `Level ${lvl.num} Complete!`;
-          document.getElementById('level-complete-desc').textContent = `${lvl.name} is safe. Ready for the next sector?`;
+          document.getElementById('level-complete-desc').textContent =
+            `${lvl.name} secured! Bonuses: +${levelBonus} Level, +${healthBonus} Health, +${coinBonus} Coins.`;
           document.getElementById('lc-score').textContent = score;
           document.getElementById('lc-health').textContent = `${Math.round(forestHealth)}%`;
           screenLevelComplete.classList.remove('hidden');
@@ -997,6 +1009,9 @@
         const prot = getProtectionAt(impactY);
         const finalDmg = Math.max(1, Math.round(w.damage * (1 - prot)));
         forestHealth -= finalDmg;
+        if (prot > 0) {
+          score += Math.round(prot * 40);
+        }
 
         // Damage nearby protecting mangroves slightly
         for (let mIdx = mangroves.length - 1; mIdx >= 0; mIdx--) {
@@ -1387,6 +1402,9 @@
         const prot = getProtectionAt(impactY);
         const finalDmg = Math.max(1, Math.round(w.damage * (1 - prot)));
         forestHealth -= finalDmg;
+        if (prot > 0) {
+          score += Math.round(prot * 40);
+        }
 
         // Damage nearby protecting mangroves slightly
         for (let mIdx = mangroves.length - 1; mIdx >= 0; mIdx--) {
