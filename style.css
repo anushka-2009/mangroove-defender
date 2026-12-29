@@ -530,6 +530,37 @@ kbd {
   font-weight: 600;
 }
 
+/* Interactive Tutorial Banner */
+.tutorial-banner {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(8, 28, 44, 0.92);
+  border: 1px solid var(--accent);
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  z-index: 15;
+  pointer-events: none;
+}
+
+.tut-badge {
+  background: var(--accent);
+  color: #041d15;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  letter-spacing: 0.06em;
+}
+
 /* Mangrove Variety Selector */
 .variety-bar {
   position: absolute;

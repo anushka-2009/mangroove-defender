@@ -30,6 +30,9 @@
   const abilityBtns = document.querySelectorAll('.ability-btn');
   const varietyBar = document.getElementById('variety-bar');
   const varietyBtns = document.querySelectorAll('.variety-btn');
+  const tutorialBanner = document.getElementById('tutorial-banner');
+  const tutorialText = document.getElementById('tutorial-text');
+  let tutorialStep = 0; // 0: move, 1: shoot, 2: plant, 3: done
 
   // Four Mangrove Varieties
   const MANGROVE_VARIETIES = {
@@ -265,16 +268,16 @@
   }
 
   // Initialize mangrove trees along shoreline
-  function initMangroves() {
+  function initMangroves(levelIdx = 0) {
     mangroves = [];
-    const count = 8;
-    const spacing = (H - 170) / (count - 1);
+    const count = levelIdx === 0 ? 3 : 8;
+    const spacing = (H - 220) / Math.max(1, count - 1);
     const v = MANGROVE_VARIETIES.medium;
-  function addParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
       mangroves.push({
         variety: 'medium',
-        x: 75 + (i % 2) * 35,
-        y: 150 + i * spacing,
+        x: 75 + (i % 2) * 32,
+        y: 175 + i * spacing,
         hp: v.hp,
         maxHp: v.hp,
         protection: v.protection,
@@ -433,6 +436,11 @@
       playSound('heal');
       addParticles(x, y, spec.highlight, 14);
       addFloatingText(x, y - 24, `${spec.name} +${plantBonus} pts`, spec.highlight, 1.0);
+      if (currentLevelIdx === 0 && tutorialStep === 2) {
+        tutorialStep = 3;
+        tutorialText.textContent = 'Great job! Defend the shoreline for 3 calm waves!';
+        setTimeout(() => tutorialBanner.classList.add('hidden'), 4000);
+      }
     } else {
       addFloatingText(x, y - 16, 'Invalid Planting Zone!', '#ff5c6c', 0.8);
     }
@@ -607,9 +615,18 @@
     player.y = H / 2;
     player.fireCooldown = 0;
 
-    initMangroves();
+    initMangroves(idx);
     initRain();
     setupWave();
+
+    if (idx === 0) {
+      tutorialStep = 0;
+      tutorialText.textContent = 'Step 1: Move your Guardian Boat with WASD or Arrow Keys';
+      tutorialBanner.classList.remove('hidden');
+    } else {
+      tutorialStep = 3;
+      tutorialBanner.classList.add('hidden');
+    }
 
     screenStart.classList.add('hidden');
     screenPause.classList.add('hidden');
@@ -747,16 +764,16 @@
 
   function spawnOceanWave() {
     const lvlNum = currentLevelIdx + 1;
-    const strength = 1 + Math.floor(Math.random() * Math.min(3, lvlNum)) + (lvlNum >= 4 ? 1 : 0);
+    const strength = lvlNum === 1 ? 1 : 1 + Math.floor(Math.random() * Math.min(3, lvlNum)) + (lvlNum >= 4 ? 1 : 0);
     const height = 70 + strength * 26;
     oceanWaves.push({
       x: W + 30,
       y: 145 + Math.random() * (H - 145 - height),
       width: 22 + strength * 6,
       height,
-      speed: 135 + lvlNum * 28 + strength * 18,
+      speed: lvlNum === 1 ? 95 + strength * 12 : 135 + lvlNum * 28 + strength * 18,
       strength,
-      damage: 4 + strength * 4,
+      damage: lvlNum === 1 ? 3 + strength * 2 : 4 + strength * 4,
       hitPlayer: false
     });
   }
@@ -853,9 +870,18 @@
     player.x = Math.max(SHORE_X + 20, Math.min(W - 80, player.x + dx * player.speed * dt));
     player.y = Math.max(36, Math.min(H - 36, player.y + dy * player.speed * dt));
 
+    if (currentLevelIdx === 0 && tutorialStep === 0 && (dx !== 0 || dy !== 0)) {
+      tutorialStep = 1;
+      tutorialText.textContent = 'Step 2: Aim with Mouse & Left-Click (or Space) to clear debris!';
+    }
+
     // Firing
     if ((mouse.down || keys[' ']) && player.fireCooldown <= 0) {
       firePlayerTool();
+      if (currentLevelIdx === 0 && tutorialStep === 1) {
+        tutorialStep = 2;
+        tutorialText.textContent = 'Step 3: Press 3 (Plant) and click a glowing beach spot!';
+      }
     }
 
     // Spawning
@@ -1257,6 +1283,22 @@
         ctx.fillRect(m.x - bw / 2, m.y - 46 * m.scale, bw, 5);
         ctx.fillStyle = pct > 0.5 ? '#2ee6a6' : pct > 0.25 ? '#ffb84d' : '#ff5c6c';
         ctx.fillRect(m.x - bw / 2, m.y - 46 * m.scale, bw * pct, 5);
+      }
+    }
+
+    // Level 1: Five Beginner Planting Positions
+    if (state === 'playing' && currentLevelIdx === 0) {
+      for (let i = 0; i < 5; i++) {
+        const sx = 128;
+        const sy = 175 + i * 115;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(46, 230, 166, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
