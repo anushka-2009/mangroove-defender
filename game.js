@@ -15,6 +15,7 @@
   const hudCoins = document.getElementById('hud-coins');
   const hudHealthBar = document.getElementById('hud-health-bar');
   const hudHealthText = document.getElementById('hud-health-text');
+  const hudProtection = document.getElementById('hud-protection');
 
   const screenStart = document.getElementById('screen-start');
   const screenLevels = document.getElementById('screen-levels');
@@ -625,12 +626,38 @@
     addFloatingText(W / 2, H / 2 - 40, `Level ${lvl.num}: ${lvl.name} — Wave ${currentWave}`, '#2ee6a6', 1.6);
   }
 
+  function getProtectionAt(y) {
+    let total = 0;
+    for (const m of mangroves) {
+      const spec = MANGROVE_VARIETIES[m.variety || 'medium'];
+      const radius = 90 + spec.protection * 110;
+      const distY = Math.abs(m.y - y);
+      if (distY <= radius) {
+        const posFactor = 1 - (distY / radius) * 0.5;
+        const hpFactor = Math.max(0.2, (m.hp || spec.hp) / (m.maxHp || spec.hp));
+        total += spec.protection * posFactor * hpFactor;
+      }
+    }
+    return Math.min(0.9, total);
+  }
+
+  function getCoastlineProtectionPct() {
+    const samples = 8;
+    let sum = 0;
+    for (let i = 0; i < samples; i++) {
+      const sy = 150 + (i / (samples - 1)) * (H - 180);
+      sum += getProtectionAt(sy);
+    }
+    return Math.round((sum / samples) * 100);
+  }
+
   function updateHUD() {
     const lvl = LEVELS[currentLevelIdx];
     hudLevel.textContent = `${lvl.num} / ${LEVELS.length}`;
     hudWave.textContent = `${currentWave} / ${lvl.waves}`;
     hudScore.textContent = score;
     hudCoins.textContent = coins;
+    hudProtection.textContent = `${getCoastlineProtectionPct()}%`;
     const pct = Math.max(0, Math.round((forestHealth / maxForestHealth) * 100));
     hudHealthBar.style.width = `${pct}%`;
     hudHealthBar.style.background =
@@ -966,16 +993,27 @@
 
       // Collision with Shoreline / Mangroves
       if (w.x - w.width / 2 <= SHORE_X) {
-        let prot = 0;
-        for (const m of mangroves) {
-          if (m.y >= w.y - 40 && m.y <= w.y + w.height + 40) {
-            prot = Math.max(prot, m.protection || 0.25);
-          }
-        }
+        const impactY = w.y + w.height / 2;
+        const prot = getProtectionAt(impactY);
         const finalDmg = Math.max(1, Math.round(w.damage * (1 - prot)));
         forestHealth -= finalDmg;
-        addWaterSplash(SHORE_X + 6, w.y + w.height / 2, 18);
-        addFloatingText(SHORE_X + 28, w.y + w.height / 2, `Wave -${finalDmg}%`, '#72efdd', 0.9);
+
+        // Damage nearby protecting mangroves slightly
+        for (let mIdx = mangroves.length - 1; mIdx >= 0; mIdx--) {
+          const m = mangroves[mIdx];
+          const spec = MANGROVE_VARIETIES[m.variety || 'medium'];
+          const radius = 90 + spec.protection * 110;
+          if (Math.abs(m.y - impactY) <= radius) {
+            m.hp -= Math.round(w.damage * 0.6);
+            if (m.hp <= 0) {
+              addParticles(m.x, m.y, '#289662', 10);
+              mangroves.splice(mIdx, 1);
+            }
+          }
+        }
+
+        addWaterSplash(SHORE_X + 6, impactY, 18);
+        addFloatingText(SHORE_X + 28, impactY, `Wave -${finalDmg}% (${Math.round(prot * 100)}% blocked)`, '#72efdd', 0.95);
         oceanWaves.splice(i, 1);
         updateHUD();
         if (forestHealth <= 0) {
@@ -1331,16 +1369,27 @@
 
       // Collision with Shoreline / Mangroves
       if (w.x - w.width / 2 <= SHORE_X) {
-        let prot = 0;
-        for (const m of mangroves) {
-          if (m.y >= w.y - 40 && m.y <= w.y + w.height + 40) {
-            prot = Math.max(prot, m.protection || 0.25);
-          }
-        }
+        const impactY = w.y + w.height / 2;
+        const prot = getProtectionAt(impactY);
         const finalDmg = Math.max(1, Math.round(w.damage * (1 - prot)));
         forestHealth -= finalDmg;
-        addWaterSplash(SHORE_X + 6, w.y + w.height / 2, 18);
-        addFloatingText(SHORE_X + 28, w.y + w.height / 2, `Wave -${finalDmg}%`, '#72efdd', 0.9);
+
+        // Damage nearby protecting mangroves slightly
+        for (let mIdx = mangroves.length - 1; mIdx >= 0; mIdx--) {
+          const m = mangroves[mIdx];
+          const spec = MANGROVE_VARIETIES[m.variety || 'medium'];
+          const radius = 90 + spec.protection * 110;
+          if (Math.abs(m.y - impactY) <= radius) {
+            m.hp -= Math.round(w.damage * 0.6);
+            if (m.hp <= 0) {
+              addParticles(m.x, m.y, '#289662', 10);
+              mangroves.splice(mIdx, 1);
+            }
+          }
+        }
+
+        addWaterSplash(SHORE_X + 6, impactY, 18);
+        addFloatingText(SHORE_X + 28, impactY, `Wave -${finalDmg}% (${Math.round(prot * 100)}% blocked)`, '#72efdd', 0.95);
         oceanWaves.splice(i, 1);
         updateHUD();
         if (forestHealth <= 0) {
