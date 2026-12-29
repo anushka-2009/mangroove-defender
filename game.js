@@ -722,11 +722,67 @@
     screenStart.classList.remove('hidden');
   });
 
+  const TUTORIAL_SLIDES = [
+    {
+      title: '1. Mangrove Selection',
+      art: '🌱 25c &nbsp;|&nbsp; 🌿 50c &nbsp;|&nbsp; 🌳 85c &nbsp;|&nbsp; ✨ 150c',
+      desc: 'Press 3 (Plant) to open the variety bar. Choose Small, Medium, Large, or Golden mangroves—each with unique health, protection %, and coin cost.'
+    },
+    {
+      title: '2. Planting Positions',
+      art: '🟢 Valid Spot &nbsp;&nbsp; 🔴 Invalid &nbsp;&nbsp; 🖱️ Right-Click Remove',
+      desc: 'Hover over the glowing dashed circles on the sandy beach to preview placement. Left-click a green spot to plant, or right-click any tree to remove it.'
+    },
+    {
+      title: '3. Wave Protection',
+      art: '🌊 ➔ 🛡️ 🌳 🌳 ➔ 🏖️',
+      desc: 'Each mangrove projects a protection radius. Overlapping healthy mangroves block up to 90% of incoming ocean wave damage!'
+    },
+    {
+      title: '4. Winning Objectives',
+      art: '🏆 Survive Waves &nbsp;|&nbsp; ⏱️ Beat Timer &nbsp;|&nbsp; ★★★',
+      desc: 'Clear all waves before the countdown ends while keeping Coastal Health above 0%. Finish with ≥85% health to earn 3 stars and unlock the next level!'
+    }
+  ];
+  let tutSlideIdx = 0;
+
+  function renderTutorialSlide() {
+    const s = TUTORIAL_SLIDES[tutSlideIdx];
+    document.getElementById('tut-slide-title').textContent = s.title;
+    document.getElementById('tut-illustration').innerHTML = s.art;
+    document.getElementById('tut-slide-desc').textContent = s.desc;
+    document.getElementById('tut-step-indicator').textContent = `${tutSlideIdx + 1} / ${TUTORIAL_SLIDES.length}`;
+    document.getElementById('btn-tut-prev').disabled = tutSlideIdx === 0;
+    document.getElementById('btn-tut-next').textContent =
+      tutSlideIdx === TUTORIAL_SLIDES.length - 1 ? 'Finish ✓' : 'Next →';
+  }
+
   document.getElementById('btn-instructions').addEventListener('click', () => {
+    playSound('click');
+    tutSlideIdx = 0;
+    renderTutorialSlide();
     screenStart.classList.add('hidden');
     screenInstructions.classList.remove('hidden');
   });
+  document.getElementById('btn-tut-prev').addEventListener('click', () => {
+    playSound('click');
+    if (tutSlideIdx > 0) {
+      tutSlideIdx--;
+      renderTutorialSlide();
+    }
+  });
+  document.getElementById('btn-tut-next').addEventListener('click', () => {
+    playSound('click');
+    if (tutSlideIdx < TUTORIAL_SLIDES.length - 1) {
+      tutSlideIdx++;
+      renderTutorialSlide();
+    } else {
+      screenInstructions.classList.add('hidden');
+      screenStart.classList.remove('hidden');
+    }
+  });
   document.getElementById('btn-instructions-back').addEventListener('click', () => {
+    playSound('click');
     screenInstructions.classList.add('hidden');
     screenStart.classList.remove('hidden');
   });

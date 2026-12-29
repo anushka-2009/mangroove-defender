@@ -137,21 +137,19 @@
         </div>
       </div>
 
-      <!-- Instructions Modal -->
+      <!-- Interactive Tutorial Modal -->
       <div id="screen-instructions" class="overlay hidden">
         <div class="card">
-          <div class="badge">FIELD MANUAL</div>
-          <h2>How to Play</h2>
-          <div class="controls-grid">
-            <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Move Guardian</div>
-            <div class="control-item"><kbd>Mouse</kbd> Aim &amp; <kbd>Click</kbd> / <kbd>Space</kbd> Fire</div>
-            <div class="control-item"><kbd>1</kbd> Hydro-Pulse &nbsp;|&nbsp; <kbd>2</kbd> Bio-Net (Slows)</div>
-            <div class="control-item"><kbd>3</kbd> Plant / Select Mangrove &nbsp;|&nbsp; <kbd>Right-Click</kbd> Remove</div>
+          <div class="badge">INTERACTIVE TUTORIAL</div>
+          <h2 id="tut-slide-title">1. Mangrove Selection</h2>
+          <div id="tut-illustration" class="tut-illustration"></div>
+          <p id="tut-slide-desc" class="subtitle" style="margin-bottom: 16px;"></p>
+          <div class="tut-nav">
+            <button id="btn-tut-prev" class="secondary-btn">← Previous</button>
+            <span id="tut-step-indicator" class="tut-step-indicator">1 / 4</span>
+            <button id="btn-tut-next" class="primary-btn">Next →</button>
           </div>
-          <p class="subtitle" style="margin-bottom: 16px;">
-            Stop incoming threats before they reach the mangrove shoreline on the left. Use <strong>Bio-Net</strong> to slow fast barges and <strong>Seed-Pod Heal</strong> to restore forest health!
-          </p>
-          <button id="btn-instructions-back" class="primary-btn">Got It!</button>
+          <button id="btn-instructions-back" class="secondary-btn" style="margin-top: 12px;">Back to Menu</button>
         </div>
       </div>
 
