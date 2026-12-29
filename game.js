@@ -222,6 +222,30 @@
   let floatingTexts = [];
   let mangroves = [];
   let raindrops = [];
+  let clouds = [];
+  let birds = [];
+
+  function initScenery() {
+    clouds = [];
+    for (let i = 0; i < 6; i++) {
+      clouds.push({
+        x: Math.random() * W,
+        y: 24 + Math.random() * 65,
+        scale: 0.7 + Math.random() * 0.6,
+        speed: 12 + Math.random() * 14
+      });
+    }
+    birds = [];
+    for (let i = 0; i < 5; i++) {
+      birds.push({
+        x: Math.random() * W,
+        y: 35 + Math.random() * 75,
+        speed: 38 + Math.random() * 25,
+        flapOffset: Math.random() * Math.PI * 2,
+        size: 6 + Math.random() * 4
+      });
+    }
+  }
 
   // Initialize mangrove trees along shoreline
   function initMangroves() {
@@ -766,6 +790,19 @@
       if (ft.life <= 0) floatingTexts.splice(i, 1);
     }
 
+    // Clouds & Birds
+    for (const c of clouds) {
+      c.x += c.speed * dt;
+      if (c.x > W + 120) c.x = -120;
+    }
+    for (const b of birds) {
+      b.x += b.speed * dt;
+      if (b.x > W + 40) {
+        b.x = -40;
+        b.y = 30 + Math.random() * 80;
+      }
+    }
+
     // Rain
     if (lvl.rain) {
       for (const r of raindrops) {
@@ -787,45 +824,112 @@
       ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
     }
 
-    // Ocean gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, lvl.waterTop);
-    grad.addColorStop(1, lvl.waterBot);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
+    const SKY_H = 130;
 
-    // Animated water ripples
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.lineWidth = 2;
-    for (let y = 60; y < H; y += 75) {
+    // Tropical Sky Gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, SKY_H);
+    skyGrad.addColorStop(0, '#4cc9f0');
+    skyGrad.addColorStop(0.65, '#90e0ef');
+    skyGrad.addColorStop(1, '#ffe5b4');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, SKY_H);
+
+    // Glowing Sun & Rays
+    const sunX = W - 150;
+    const sunY = 58;
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 95);
+    sunGlow.addColorStop(0, 'rgba(255, 243, 176, 0.95)');
+    sunGlow.addColorStop(0.4, 'rgba(255, 214, 102, 0.45)');
+    sunGlow.addColorStop(1, 'rgba(255, 214, 102, 0)');
+    ctx.fillStyle = sunGlow;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff3b0';
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Drifting Clouds
+    for (const c of clouds) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.scale, c.scale);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.beginPath();
-      for (let x = SHORE_X; x <= W; x += 40) {
-        const wy = y + Math.sin(x * 0.02 + time * 2 + y) * 6;
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.arc(22, -6, 24, 0, Math.PI * 2);
+      ctx.arc(46, 0, 18, 0, Math.PI * 2);
+      ctx.arc(22, 6, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Flying Tropical Birds
+    ctx.strokeStyle = '#1d3557';
+    ctx.lineWidth = 2;
+    for (const b of birds) {
+      const flap = Math.sin(time * 7 + b.flapOffset) * 5;
+      ctx.beginPath();
+      ctx.moveTo(b.x - b.size, b.y - flap);
+      ctx.quadraticCurveTo(b.x - b.size * 0.4, b.y - 4, b.x, b.y);
+      ctx.quadraticCurveTo(b.x + b.size * 0.4, b.y - 4, b.x + b.size, b.y - flap);
+      ctx.stroke();
+    }
+
+    // Tropical Ocean Gradient
+    const oceanGrad = ctx.createLinearGradient(0, SKY_H, 0, H);
+    oceanGrad.addColorStop(0, '#18b6c9');
+    oceanGrad.addColorStop(0.35, lvl.waterTop);
+    oceanGrad.addColorStop(1, lvl.waterBot);
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(0, SKY_H, W, H - SKY_H);
+
+    // Sunlight Shimmer on Water
+    ctx.fillStyle = 'rgba(255, 243, 176, 0.12)';
+    for (let s = 0; s < 7; s++) {
+      const sy = SKY_H + 18 + s * 28;
+      const sw = 90 - s * 8 + Math.sin(time * 3 + s) * 14;
+      ctx.fillRect(sunX - sw / 2, sy, sw, 5);
+    }
+
+    // Animated Ocean Waves
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 2.5;
+    for (let y = SKY_H + 28; y < H; y += 64) {
+      ctx.beginPath();
+      for (let x = SHORE_X; x <= W; x += 35) {
+        const wy = y + Math.sin(x * 0.025 + time * 2.4 + y * 0.1) * 6;
         if (x === SHORE_X) ctx.moveTo(x, wy);
         else ctx.lineTo(x, wy);
       }
       ctx.stroke();
     }
 
-    // Shoreline & mudbank
-    ctx.fillStyle = '#3b2d23';
+    // Sandy Beach & Shoreline
+    const sandGrad = ctx.createLinearGradient(0, 0, SHORE_X, 0);
+    sandGrad.addColorStop(0, '#d4a373');
+    sandGrad.addColorStop(0.6, '#e9c46a');
+    sandGrad.addColorStop(1, '#f4d58d');
+    ctx.fillStyle = sandGrad;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(SHORE_X, 0);
-    for (let y = 0; y <= H; y += 30) {
-      ctx.lineTo(SHORE_X + Math.sin(y * 0.04) * 10, y);
+    ctx.moveTo(0, SKY_H - 10);
+    ctx.lineTo(SHORE_X, SKY_H - 10);
+    for (let y = SKY_H - 10; y <= H; y += 28) {
+      ctx.lineTo(SHORE_X + Math.sin(y * 0.04) * 12, y);
     }
     ctx.lineTo(0, H);
     ctx.closePath();
     ctx.fill();
 
-    // Shallow foam line
-    ctx.strokeStyle = 'rgba(180, 245, 255, 0.25)';
-    ctx.lineWidth = 4;
+    // Animated White Seafoam on Sand
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    for (let y = 0; y <= H; y += 30) {
-      const fx = SHORE_X + 4 + Math.sin(y * 0.04 + time * 2) * 8;
-      if (y === 0) ctx.moveTo(fx, y);
+    for (let y = SKY_H - 10; y <= H; y += 28) {
+      const fx = SHORE_X + 5 + Math.sin(y * 0.04 + time * 2.2) * 10;
+      if (y === SKY_H - 10) ctx.moveTo(fx, y);
       else ctx.lineTo(fx, y);
     }
     ctx.stroke();
@@ -937,6 +1041,19 @@
     }
     ctx.globalAlpha = 1;
 
+    // Clouds & Birds
+    for (const c of clouds) {
+      c.x += c.speed * dt;
+      if (c.x > W + 120) c.x = -120;
+    }
+    for (const b of birds) {
+      b.x += b.speed * dt;
+      if (b.x > W + 40) {
+        b.x = -40;
+        b.y = 30 + Math.random() * 80;
+      }
+    }
+
     // Rain overlay for storm levels
     if (lvl.rain && state === 'playing') {
       ctx.strokeStyle = 'rgba(180, 225, 255, 0.25)';
@@ -953,5 +1070,6 @@
   }
 
   initMangroves();
+  initScenery();
   requestAnimationFrame(loop);
 })();
