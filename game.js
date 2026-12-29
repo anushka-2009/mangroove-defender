@@ -18,6 +18,7 @@
   const hudHealthBar = document.getElementById('hud-health-bar');
   const hudHealthText = document.getElementById('hud-health-text');
   const hudProtection = document.getElementById('hud-protection');
+  const hudMangroves = document.getElementById('hud-mangroves');
 
   const screenStart = document.getElementById('screen-start');
   const screenLevels = document.getElementById('screen-levels');
@@ -865,6 +866,7 @@
     hudScore.textContent = score;
     hudCoins.textContent = coins;
     hudProtection.textContent = `${getCoastlineProtectionPct()}%`;
+    hudMangroves.textContent = mangroves.filter(m => !m.destroying).length;
     const pct = Math.max(0, Math.round((forestHealth / maxForestHealth) * 100));
     hudHealthBar.style.width = `${pct}%`;
     hudHealthBar.style.background =
