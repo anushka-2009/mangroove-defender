@@ -252,6 +252,64 @@
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
       osc.start(now);
       osc.stop(now + 0.2);
+    } else if (type === 'click') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(440, now + 0.04);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    } else if (type === 'coin') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(987.77, now);
+      osc.frequency.setValueAtTime(1318.51, now + 0.06);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (type === 'wave') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.25);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === 'countdown') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } else if (type === 'achievement') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.08);
+      osc.frequency.setValueAtTime(783.99, now + 0.16);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } else if (type === 'victory') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.1);
+      osc.frequency.setValueAtTime(783.99, now + 0.2);
+      osc.frequency.setValueAtTime(1046.5, now + 0.3);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    } else if (type === 'defeat') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(80, now + 0.45);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.start(now);
+      osc.stop(now + 0.45);
     }
   }
 
@@ -369,6 +427,7 @@
     if (!levelProgress.achievements[id]) {
       levelProgress.achievements[id] = true;
       saveProgress();
+      playSound('achievement');
       addFloatingText(W / 2, 110, `🏆 Achievement: ${title}`, '#ffd166', 2.0);
     }
   }
@@ -934,11 +993,13 @@
     const desc = document.getElementById('end-desc');
 
     if (victory) {
+      playSound('victory');
       badge.textContent = 'VICTORY';
       badge.className = 'badge success';
       title.textContent = 'Mangroves Saved!';
       desc.textContent = 'You defeated the Mega-Dredger and protected all 5 coastal sectors!';
     } else {
+      playSound('defeat');
       badge.textContent = 'GAME OVER';
       badge.className = 'badge danger';
       title.textContent = 'The Forest Fell';
@@ -969,8 +1030,13 @@
     if (healCooldown > 0) healCooldown -= dt;
 
     if (lvl.timeLimit) {
+      const prevSec = Math.ceil(levelTimer);
       levelTimer -= dt;
-      hudTimer.textContent = `${Math.max(0, Math.ceil(levelTimer))}s`;
+      const curSec = Math.max(0, Math.ceil(levelTimer));
+      hudTimer.textContent = `${curSec}s`;
+      if (curSec !== prevSec && curSec <= 10 && curSec > 0) {
+        playSound('countdown');
+      }
       if (levelTimer <= 0) {
         levelTimer = 0;
         endGame(false);
@@ -1113,6 +1179,7 @@
             score += e.score;
             const coinGain = Math.max(8, Math.round(e.score * 0.6));
             coins += coinGain;
+            playSound('coin');
             addParticles(e.x, e.y, e.color, 14);
             addFloatingText(e.x, e.y - 10, `+${e.score} | +${coinGain}c`, '#ffd166', 0.85);
             enemies.splice(i, 1);
