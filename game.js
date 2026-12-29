@@ -75,8 +75,9 @@
     {
       num: 3,
       name: 'Industrial Coast',
-      desc: 'Toxic runoff barrels and bulldozer barges are approaching!',
-      waves: 4,
+      desc: 'Shifting planting zones, stronger waves, 8 spots, 5 waves, and a 75s timer!',
+      waves: 5,
+      timeLimit: 75,
       spawnInterval: 1.0,
       enemies: ['plastic', 'oil', 'toxic', 'barge'],
       waterTop: '#113c4f',
@@ -1307,15 +1308,17 @@
       }
     }
 
-    // Level 1 (5 spots) & Level 2 (7 spots) Planting Positions
-    if (state === 'playing' && (currentLevelIdx === 0 || currentLevelIdx === 1)) {
-      const spotCount = currentLevelIdx === 0 ? 5 : 7;
+    // Level 1 (5 spots), Level 2 (7 spots), Level 3 (8 shifting spots)
+    if (state === 'playing' && currentLevelIdx <= 2) {
+      const spotCount = currentLevelIdx === 0 ? 5 : currentLevelIdx === 1 ? 7 : 8;
       const stepY = (H - 210) / (spotCount - 1);
       for (let i = 0; i < spotCount; i++) {
-        const sx = 128;
-        const sy = 165 + i * stepY;
+        const shiftX = currentLevelIdx === 2 ? Math.sin(time * 0.9 + i) * 18 : 0;
+        const shiftY = currentLevelIdx === 2 ? Math.cos(time * 0.7 + i) * 10 : 0;
+        const sx = 128 + shiftX;
+        const sy = 165 + i * stepY + shiftY;
         ctx.save();
-        ctx.strokeStyle = 'rgba(46, 230, 166, 0.5)';
+        ctx.strokeStyle = currentLevelIdx === 2 ? 'rgba(255, 184, 77, 0.6)' : 'rgba(46, 230, 166, 0.5)';
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
