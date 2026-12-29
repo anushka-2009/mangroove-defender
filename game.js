@@ -1006,7 +1006,11 @@
           if (Math.abs(m.y - impactY) <= radius) {
             m.hp -= Math.round(w.damage * 0.6);
             if (m.hp <= 0) {
-              addParticles(m.x, m.y, '#289662', 10);
+              addParticles(m.x, m.y, '#289662', 16);
+              addParticles(m.x, m.y, '#5c4033', 8);
+              addFloatingText(m.x, m.y - 24, 'Tree Destroyed!', '#ff5c6c', 0.95);
+              playSound('damage');
+              if (selectedMangrove === m) selectedMangrove = null;
               mangroves.splice(mIdx, 1);
             }
           }
@@ -1229,6 +1233,16 @@
       ctx.arc(sway - 8, -16, 20, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // Mangrove Health Bar (when damaged)
+      if (m.hp < m.maxHp) {
+        const bw = 38;
+        const pct = Math.max(0, m.hp / m.maxHp);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.fillRect(m.x - bw / 2, m.y - 46 * m.scale, bw, 5);
+        ctx.fillStyle = pct > 0.5 ? '#2ee6a6' : pct > 0.25 ? '#ffb84d' : '#ff5c6c';
+        ctx.fillRect(m.x - bw / 2, m.y - 46 * m.scale, bw * pct, 5);
+      }
     }
 
     // Planting Zone Highlight (Tool 3)
@@ -1382,7 +1396,11 @@
           if (Math.abs(m.y - impactY) <= radius) {
             m.hp -= Math.round(w.damage * 0.6);
             if (m.hp <= 0) {
-              addParticles(m.x, m.y, '#289662', 10);
+              addParticles(m.x, m.y, '#289662', 16);
+              addParticles(m.x, m.y, '#5c4033', 8);
+              addFloatingText(m.x, m.y - 24, 'Tree Destroyed!', '#ff5c6c', 0.95);
+              playSound('damage');
+              if (selectedMangrove === m) selectedMangrove = null;
               mangroves.splice(mIdx, 1);
             }
           }
