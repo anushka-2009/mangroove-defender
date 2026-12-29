@@ -16,11 +16,15 @@
   const hudHealthText = document.getElementById('hud-health-text');
 
   const screenStart = document.getElementById('screen-start');
+  const screenLevels = document.getElementById('screen-levels');
+  const screenInstructions = document.getElementById('screen-instructions');
+  const screenSettings = document.getElementById('screen-settings');
+  const screenExit = document.getElementById('screen-exit');
   const screenPause = document.getElementById('screen-pause');
   const screenLevelComplete = document.getElementById('screen-level-complete');
   const screenEnd = document.getElementById('screen-end');
 
-  const levelButtonsContainer = document.getElementById('level-buttons');
+  const levelCardsContainer = document.getElementById('level-cards');
   const abilityBtns = document.querySelectorAll('.ability-btn');
 
   // Level definitions (5 playable levels)
@@ -97,16 +101,45 @@
     boss: { hp: 900, speed: 24, radius: 64, damage: 40, score: 500, color: '#d9383a', label: 'Mega-Dredger' }
   };
 
-  // Web Audio API synth for crisp sound effects
+  // Web Audio API synth for crisp sound effects & ambient music
   let audioCtx = null;
-  let muted = false;
+  let soundEnabled = true;
+  let musicEnabled = true;
+  let screenShakeEnabled = true;
+  let musicInterval = null;
 
-  function playSound(type) {
-    if (muted) return;
+  function ensureAudio() {
     if (!audioCtx) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
     if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function startMusicLoop() {
+    if (musicInterval) return;
+    const notes = [220, 261.63, 329.63, 392.0, 329.63, 261.63];
+    let step = 0;
+    musicInterval = setInterval(() => {
+      if (!musicEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(notes[step % notes.length], now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.035, now + 0.25);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 1.15);
+      step++;
+    }, 900);
+  }
+
+  function playSound(type) {
+    if (!soundEnabled) return;
+    ensureAudio();
 
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
@@ -217,18 +250,26 @@
     }
   }
 
-  // Build level select buttons
-  for (let i = 1; i <= 5; i++) {
-    const btn = document.createElement('button');
-    btn.className = 'lvl-btn' + (i === 1 ? ' selected' : '');
-    btn.textContent = i;
-    btn.addEventListener('click', () => {
-      selectedStartLevel = i;
-      document.querySelectorAll('.lvl-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
+  // Build level selection cards
+  LEVELS.forEach((lvl, idx) => {
+    const card = document.createElement('div');
+    card.className = 'level-card-item';
+    card.innerHTML = `
+      <div class="level-card-info">
+        <strong>Level ${lvl.num}: ${lvl.name}</strong>
+        <span>${lvl.desc}</span>
+      </div>
+      <span class="level-card-play">Play ▶</span>
+    `;
+    card.addEventListener('click', () => {
+      ensureAudio();
+      startMusicLoop();
+      score = 0;
+      screenLevels.classList.add('hidden');
+      startLevel(idx);
     });
-    levelButtonsContainer.appendChild(btn);
-  }
+    levelCardsContainer.appendChild(card);
+  });
 
   // Responsive canvas scaling
   function resizeCanvas() {
@@ -278,11 +319,48 @@
     btn.addEventListener('click', () => selectTool(idx));
   });
 
-  function toggleMute() {
-    muted = !muted;
-    document.getElementById('btn-mute').textContent = muted ? '🔇' : '🔊';
+  function syncAudioUI() {
+    document.getElementById('btn-mute').textContent = soundEnabled ? '🔊' : '🔇';
+    const menuSound = document.getElementById('btn-menu-sound');
+    const setSound = document.getElementById('btn-set-sound');
+    menuSound.textContent = soundEnabled ? '🔊 Sound: ON' : '🔇 Sound: OFF';
+    menuSound.classList.toggle('active', soundEnabled);
+    setSound.textContent = soundEnabled ? 'ON' : 'OFF';
+    setSound.classList.toggle('active', soundEnabled);
+
+    const menuMusic = document.getElementById('btn-menu-music');
+    const setMusic = document.getElementById('btn-set-music');
+    menuMusic.textContent = musicEnabled ? '🎵 Music: ON' : '🎵 Music: OFF';
+    menuMusic.classList.toggle('active', musicEnabled);
+    setMusic.textContent = musicEnabled ? 'ON' : 'OFF';
+    setMusic.classList.toggle('active', musicEnabled);
+
+    const setShake = document.getElementById('btn-set-shake');
+    setShake.textContent = screenShakeEnabled ? 'ON' : 'OFF';
+    setShake.classList.toggle('active', screenShakeEnabled);
   }
+
+  function toggleMute() {
+    soundEnabled = !soundEnabled;
+    syncAudioUI();
+  }
+
+  function toggleMusic() {
+    ensureAudio();
+    startMusicLoop();
+    musicEnabled = !musicEnabled;
+    syncAudioUI();
+  }
+
   document.getElementById('btn-mute').addEventListener('click', toggleMute);
+  document.getElementById('btn-menu-sound').addEventListener('click', toggleMute);
+  document.getElementById('btn-set-sound').addEventListener('click', toggleMute);
+  document.getElementById('btn-menu-music').addEventListener('click', toggleMusic);
+  document.getElementById('btn-set-music').addEventListener('click', toggleMusic);
+  document.getElementById('btn-set-shake').addEventListener('click', () => {
+    screenShakeEnabled = !screenShakeEnabled;
+    syncAudioUI();
+  });
 
   function togglePause() {
     if (state === 'playing') {
@@ -296,10 +374,48 @@
   document.getElementById('btn-pause').addEventListener('click', togglePause);
   document.getElementById('btn-resume').addEventListener('click', togglePause);
 
-  // Start / Menu / Retry buttons
-  document.getElementById('btn-start').addEventListener('click', () => {
+  // Main Menu & Modal Buttons
+  document.getElementById('btn-play').addEventListener('click', () => {
+    ensureAudio();
+    startMusicLoop();
     score = 0;
-    startLevel(selectedStartLevel - 1);
+    startLevel(0);
+  });
+
+  document.getElementById('btn-level-select').addEventListener('click', () => {
+    screenStart.classList.add('hidden');
+    screenLevels.classList.remove('hidden');
+  });
+  document.getElementById('btn-levels-back').addEventListener('click', () => {
+    screenLevels.classList.add('hidden');
+    screenStart.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-instructions').addEventListener('click', () => {
+    screenStart.classList.add('hidden');
+    screenInstructions.classList.remove('hidden');
+  });
+  document.getElementById('btn-instructions-back').addEventListener('click', () => {
+    screenInstructions.classList.add('hidden');
+    screenStart.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-settings').addEventListener('click', () => {
+    screenStart.classList.add('hidden');
+    screenSettings.classList.remove('hidden');
+  });
+  document.getElementById('btn-settings-back').addEventListener('click', () => {
+    screenSettings.classList.add('hidden');
+    screenStart.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-exit').addEventListener('click', () => {
+    screenStart.classList.add('hidden');
+    screenExit.classList.remove('hidden');
+  });
+  document.getElementById('btn-exit-back').addEventListener('click', () => {
+    screenExit.classList.add('hidden');
+    screenStart.classList.remove('hidden');
   });
 
   document.getElementById('btn-restart-level').addEventListener('click', () => {
@@ -667,7 +783,7 @@
     const lvl = LEVELS[currentLevelIdx] || LEVELS[0];
     ctx.save();
 
-    if (shakeTime > 0) {
+    if (shakeTime > 0 && screenShakeEnabled) {
       ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
     }
 

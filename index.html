@@ -58,28 +58,93 @@
         </div>
       </div>
 
-      <!-- Start / Title Screen -->
-      <div id="screen-start" class="overlay">
-        <div class="card">
-          <div class="badge">2D COASTAL DEFENSE</div>
-          <h1>Mangrove Defender</h1>
+      <!-- Start / Main Menu Screen -->
+      <div id="screen-start" class="overlay menu-overlay">
+        <div class="menu-card">
+          <div class="badge pulse-badge">2D COASTAL DEFENSE</div>
+          <h1 class="animated-title">Mangrove Defender</h1>
           <p class="subtitle">
-            Protect the coastal mangrove forest from incoming plastic, oil slicks, toxic runoff, and industrial dredgers across 5 escalating levels.
+            Guard the coastal mangrove forest against plastic, oil slicks, toxic runoff, and industrial dredgers.
           </p>
 
+          <div class="menu-actions">
+            <button id="btn-play" class="primary-btn menu-btn-lg">▶ Play</button>
+            <div class="menu-grid-btns">
+              <button id="btn-level-select" class="secondary-btn">🗺 Level Selection</button>
+              <button id="btn-instructions" class="secondary-btn">📖 Instructions</button>
+              <button id="btn-settings" class="secondary-btn">⚙ Settings</button>
+              <button id="btn-exit" class="secondary-btn danger-outline">🚪 Exit</button>
+            </div>
+          </div>
+
+          <div class="menu-audio-row">
+            <button id="btn-menu-music" class="pill-toggle active">🎵 Music: ON</button>
+            <button id="btn-menu-sound" class="pill-toggle active">🔊 Sound: ON</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Selection Modal -->
+      <div id="screen-levels" class="overlay hidden">
+        <div class="card">
+          <div class="badge">SELECT SECTOR</div>
+          <h2>Level Selection</h2>
+          <p class="subtitle">Choose any of the 5 coastal sectors to defend.</p>
+          <div id="level-cards" class="level-cards"></div>
+          <button id="btn-levels-back" class="secondary-btn">← Back to Menu</button>
+        </div>
+      </div>
+
+      <!-- Instructions Modal -->
+      <div id="screen-instructions" class="overlay hidden">
+        <div class="card">
+          <div class="badge">FIELD MANUAL</div>
+          <h2>How to Play</h2>
           <div class="controls-grid">
             <div class="control-item"><kbd>W A S D</kbd> / <kbd>Arrows</kbd> Move Guardian</div>
             <div class="control-item"><kbd>Mouse</kbd> Aim &amp; <kbd>Click</kbd> / <kbd>Space</kbd> Fire</div>
-            <div class="control-item"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Switch Tools</div>
-            <div class="control-item"><kbd>P</kbd> Pause &nbsp;|&nbsp; <kbd>M</kbd> Mute</div>
+            <div class="control-item"><kbd>1</kbd> Hydro-Pulse &nbsp;|&nbsp; <kbd>2</kbd> Bio-Net (Slows)</div>
+            <div class="control-item"><kbd>3</kbd> Seed-Pod Heal &nbsp;|&nbsp; <kbd>P</kbd> Pause</div>
           </div>
+          <p class="subtitle" style="margin-bottom: 16px;">
+            Stop incoming threats before they reach the mangrove shoreline on the left. Use <strong>Bio-Net</strong> to slow fast barges and <strong>Seed-Pod Heal</strong> to restore forest health!
+          </p>
+          <button id="btn-instructions-back" class="primary-btn">Got It!</button>
+        </div>
+      </div>
 
-          <div class="level-select">
-            <span class="level-select-label">Select Starting Level:</span>
-            <div id="level-buttons" class="level-buttons"></div>
+      <!-- Settings Modal -->
+      <div id="screen-settings" class="overlay hidden">
+        <div class="card small">
+          <div class="badge">PREFERENCES</div>
+          <h2>Settings</h2>
+          <div class="settings-list">
+            <div class="setting-row">
+              <span>Background Music</span>
+              <button id="btn-set-music" class="pill-toggle active">ON</button>
+            </div>
+            <div class="setting-row">
+              <span>Sound Effects</span>
+              <button id="btn-set-sound" class="pill-toggle active">ON</button>
+            </div>
+            <div class="setting-row">
+              <span>Screen Shake</span>
+              <button id="btn-set-shake" class="pill-toggle active">ON</button>
+            </div>
           </div>
+          <button id="btn-settings-back" class="primary-btn">Save &amp; Back</button>
+        </div>
+      </div>
 
-          <button id="btn-start" class="primary-btn">Start Mission</button>
+      <!-- Exit Modal -->
+      <div id="screen-exit" class="overlay hidden">
+        <div class="card small">
+          <div class="badge">GOODBYE</div>
+          <h2>Thanks for Playing!</h2>
+          <p class="subtitle">
+            You can close this browser tab now, or return to the main menu to keep defending the mangroves.
+          </p>
+          <button id="btn-exit-back" class="primary-btn">Return to Menu</button>
         </div>
       </div>
 
