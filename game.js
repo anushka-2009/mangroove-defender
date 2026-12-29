@@ -1043,6 +1043,7 @@
     }
   }
   function addParticles(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 40 + Math.random() * 140;
       particles.push({
