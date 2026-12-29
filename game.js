@@ -101,9 +101,9 @@
     {
       num: 5,
       name: 'Apex Dredger',
-      desc: 'The Mega-Dredger has arrived! Defend the heart of the forest.',
-      waves: 3,
-      spawnInterval: 0.9,
+      desc: 'Massive waves, 12 shifting spots, limited resources, 7 waves, and the Final Mega Wave!',
+      waves: 7,
+      spawnInterval: 0.85,
       enemies: ['oil', 'toxic', 'barge'],
       waterTop: '#152538',
       waterBot: '#060f1a',
@@ -611,6 +611,7 @@
     currentWave = 1;
     levelTimer = LEVELS[idx].timeLimit || 0;
     if (idx === 0) coins = 120;
+    if (idx === 4) coins = Math.min(coins, 75);
     forestHealth = maxForestHealth;
     projectiles = [];
     enemies = [];
@@ -1320,13 +1321,18 @@
       }
     }
 
-    // Level 1 (5), Level 2 (7), Level 3 (8 shifting), Level 4 (10) Planting Positions
-    if (state === 'playing' && currentLevelIdx <= 3) {
-      const spotCount = currentLevelIdx === 0 ? 5 : currentLevelIdx === 1 ? 7 : currentLevelIdx === 2 ? 8 : 10;
+    // Level 1 (5), Level 2 (7), Level 3 (8 shifting), Level 4 (10), Level 5 (12 shifting)
+    if (state === 'playing' && currentLevelIdx <= 4) {
+      const spotCount =
+        currentLevelIdx === 0 ? 5 :
+        currentLevelIdx === 1 ? 7 :
+        currentLevelIdx === 2 ? 8 :
+        currentLevelIdx === 3 ? 10 : 12;
       const stepY = (H - 210) / (spotCount - 1);
       for (let i = 0; i < spotCount; i++) {
-        const shiftX = currentLevelIdx === 2 ? Math.sin(time * 0.9 + i) * 18 : 0;
-        const shiftY = currentLevelIdx === 2 ? Math.cos(time * 0.7 + i) * 10 : 0;
+        const isShifting = currentLevelIdx === 2 || currentLevelIdx === 4;
+        const shiftX = isShifting ? Math.sin(time * 0.9 + i) * 18 : 0;
+        const shiftY = isShifting ? Math.cos(time * 0.7 + i) * 10 : 0;
         const sx = 128 + shiftX;
         const sy = 165 + i * stepY + shiftY;
         ctx.save();
