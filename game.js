@@ -57,6 +57,9 @@
       enemies: ['plastic', 'driftwood'],
       waterTop: '#0d4f6b',
       waterBot: '#082c42',
+      skyTop: '#4cc9f0',
+      skyBot: '#ffe5b4',
+      sunColor: '#fff3b0',
       rain: false,
       boss: false
     },
@@ -71,6 +74,9 @@
       enemies: ['plastic', 'driftwood', 'oil'],
       waterTop: '#0b445e',
       waterBot: '#062436',
+      skyTop: '#2ec4b6',
+      skyBot: '#ffd166',
+      sunColor: '#ffe066',
       rain: false,
       boss: false
     },
@@ -85,6 +91,9 @@
       enemies: ['plastic', 'oil', 'toxic', 'barge'],
       waterTop: '#113c4f',
       waterBot: '#071f2b',
+      skyTop: '#8d5b4c',
+      skyBot: '#f4a261',
+      sunColor: '#ff9f1c',
       rain: false,
       boss: false
     },
@@ -99,6 +108,9 @@
       enemies: ['plastic', 'oil', 'toxic', 'barge'],
       waterTop: '#0d2b3e',
       waterBot: '#051521',
+      skyTop: '#1b263b',
+      skyBot: '#415a77',
+      sunColor: null,
       rain: true,
       boss: false
     },
@@ -112,6 +124,9 @@
       enemies: ['oil', 'toxic', 'barge'],
       waterTop: '#152538',
       waterBot: '#060f1a',
+      skyTop: '#0b0914',
+      skyBot: '#3c162f',
+      sunColor: '#e0e1dd',
       rain: true,
       boss: true
     }
@@ -1222,30 +1237,30 @@
 
     const SKY_H = 130;
 
-    // Tropical Sky Gradient
+    // Level-Specific Sky Gradient
     const skyGrad = ctx.createLinearGradient(0, 0, 0, SKY_H);
-    skyGrad.addColorStop(0, '#4cc9f0');
-    skyGrad.addColorStop(0.65, '#90e0ef');
-    skyGrad.addColorStop(1, '#ffe5b4');
+    skyGrad.addColorStop(0, lvl.skyTop || '#4cc9f0');
+    skyGrad.addColorStop(1, lvl.skyBot || '#ffe5b4');
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, SKY_H);
 
-    // Glowing Sun & Rays
+    // Glowing Sun / Moon & Rays
     const sunX = W - 150;
     const sunY = 58;
-    const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 95);
-    sunGlow.addColorStop(0, 'rgba(255, 243, 176, 0.95)');
-    sunGlow.addColorStop(0.4, 'rgba(255, 214, 102, 0.45)');
-    sunGlow.addColorStop(1, 'rgba(255, 214, 102, 0)');
-    ctx.fillStyle = sunGlow;
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
-    ctx.fill();
+    if (lvl.sunColor) {
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 95);
+      sunGlow.addColorStop(0, lvl.sunColor);
+      sunGlow.addColorStop(1, 'rgba(255, 214, 102, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
+      ctx.fill();
 
-    ctx.fillStyle = '#fff3b0';
-    ctx.beginPath();
-    ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.fillStyle = lvl.sunColor;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Drifting Clouds
     for (const c of clouds) {
