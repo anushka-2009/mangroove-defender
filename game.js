@@ -11,6 +11,8 @@
   const hud = document.getElementById('hud');
   const hudLevel = document.getElementById('hud-level');
   const hudWave = document.getElementById('hud-wave');
+  const hudTimerPill = document.getElementById('hud-timer-pill');
+  const hudTimer = document.getElementById('hud-timer');
   const hudScore = document.getElementById('hud-score');
   const hudCoins = document.getElementById('hud-coins');
   const hudHealthBar = document.getElementById('hud-health-bar');
@@ -60,8 +62,9 @@
     {
       num: 2,
       name: 'Rising Tide',
-      desc: 'Oil slicks and faster currents threaten the shoreline.',
-      waves: 3,
+      desc: 'Stronger waves, 5 mangroves, 7 planting spots, and a 90s countdown!',
+      waves: 4,
+      timeLimit: 90,
       spawnInterval: 1.15,
       enemies: ['plastic', 'driftwood', 'oil'],
       waterTop: '#0b445e',
@@ -211,6 +214,7 @@
   let selectedStartLevel = 1;
   let currentLevelIdx = 0;
   let currentWave = 1;
+  let levelTimer = 0;
   let score = 0;
   let coins = 120;
   let forestHealth = 100;
@@ -270,7 +274,7 @@
   // Initialize mangrove trees along shoreline
   function initMangroves(levelIdx = 0) {
     mangroves = [];
-    const count = levelIdx === 0 ? 3 : 8;
+    const count = levelIdx === 0 ? 3 : levelIdx === 1 ? 5 : 8;
     const spacing = (H - 220) / Math.max(1, count - 1);
     const v = MANGROVE_VARIETIES.medium;
     for (let i = 0; i < count; i++) {
@@ -601,6 +605,7 @@
   function startLevel(idx) {
     currentLevelIdx = idx;
     currentWave = 1;
+    levelTimer = LEVELS[idx].timeLimit || 0;
     if (idx === 0) coins = 120;
     forestHealth = maxForestHealth;
     projectiles = [];
@@ -674,6 +679,12 @@
     const lvl = LEVELS[currentLevelIdx];
     hudLevel.textContent = `${lvl.num} / ${LEVELS.length}`;
     hudWave.textContent = `${currentWave} / ${lvl.waves}`;
+    if (lvl.timeLimit) {
+      hudTimerPill.classList.remove('hidden');
+      hudTimer.textContent = `${Math.max(0, Math.ceil(levelTimer))}s`;
+    } else {
+      hudTimerPill.classList.add('hidden');
+    }
     hudScore.textContent = score;
     hudCoins.textContent = coins;
     hudProtection.textContent = `${getCoastlineProtectionPct()}%`;
@@ -855,6 +866,16 @@
     if (shakeTime > 0) shakeTime -= dt;
     if (player.fireCooldown > 0) player.fireCooldown -= dt;
     if (healCooldown > 0) healCooldown -= dt;
+
+    if (lvl.timeLimit) {
+      levelTimer -= dt;
+      hudTimer.textContent = `${Math.max(0, Math.ceil(levelTimer))}s`;
+      if (levelTimer <= 0) {
+        levelTimer = 0;
+        endGame(false);
+        return;
+      }
+    }
 
     // Player movement
     let dx = 0, dy = 0;
@@ -1286,11 +1307,13 @@
       }
     }
 
-    // Level 1: Five Beginner Planting Positions
-    if (state === 'playing' && currentLevelIdx === 0) {
-      for (let i = 0; i < 5; i++) {
+    // Level 1 (5 spots) & Level 2 (7 spots) Planting Positions
+    if (state === 'playing' && (currentLevelIdx === 0 || currentLevelIdx === 1)) {
+      const spotCount = currentLevelIdx === 0 ? 5 : 7;
+      const stepY = (H - 210) / (spotCount - 1);
+      for (let i = 0; i < spotCount; i++) {
         const sx = 128;
-        const sy = 175 + i * 115;
+        const sy = 165 + i * stepY;
         ctx.save();
         ctx.strokeStyle = 'rgba(46, 230, 166, 0.5)';
         ctx.lineWidth = 2;
